@@ -581,6 +581,20 @@ function renderNh() {
   h += '<button class="btn sub" onclick="loadNh(1)">🔄 重新读取</button>';
   return h;
 }
+// 11/30 用户：「当天的异常总结没有了，补好」→ 选了哪天（或全部日期＝本月）都出一段总结：几条・红黄・未处理，按类型、按店（点店名只看这家）
+function nhSum(all, sg, label) {
+  if (!all.length) return '';
+  const open = all.filter(x => !sg[x.id]), r = open.filter(x => x.lv === 'r').length;
+  const by = (L, f) => { const m = {}; L.forEach(x => [].concat(f(x)).forEach(k => { if (k) m[k] = (m[k] || 0) + 1; })); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
+  const L = open.length ? open : all;
+  const kinds = by(L, x => x.kind), stores = by(L, x => [...new Set(nhStores(x))].map(n => n === '@多' ? '' : n));
+  return `<div class="card" style="overflow-wrap:anywhere;min-width:0"><div class="ct" style="font-size:15.5px">📊 ${esc(label)} 异常总结</div>`
+    + `<div style="font-size:14.5px;line-height:1.7">共 <b>${all.length}</b> 条，还没处理 <b>${open.length}</b> 条`
+    + (open.length ? `（🔴 <b style="color:var(--bad)">${r}</b>・🟡 <b style="color:#d97706">${open.length - r}</b>）` : '，<b style="color:var(--ok)">都处理完了</b>') + '。</div>'
+    + `<div style="font-size:14px;line-height:1.7;margin-top:4px"><b>${open.length ? '没处理的' : ''}按类型：</b>${kinds.map(([k, c]) => `<a onclick="nhSet('Kd',${jq(k)})" style="cursor:pointer;color:var(--brand)">${esc(k)} ${c}</a>`).join('、')}</div>`
+    + (stores.length ? `<div style="font-size:14px;line-height:1.7;margin-top:2px"><b>按店：</b>${stores.slice(0, 12).map(([n, c]) => `<a onclick="nhSet('St',${jq(n)})" style="cursor:pointer;color:var(--brand)">${esc(n)} ${c}</a>`).join('、')}${stores.length > 12 ? `…等 ${stores.length} 家` : ''}</div>` : '')
+    + '<div class="note" style="margin-top:4px">点类型或店名，下面只看那些。</div></div>';
+}
 function renderNhList() {
   let h = '';
   const sg = NH.sg || {}, hd = NH.head || {}, subs = NH.sub || [], days = nhDays();
@@ -615,8 +629,11 @@ function renderNhList() {
       + '<div class="note">只看这一天的单据和提交（「非登记供应商」等整月合计的没有日期，要选「全部日期」看）。</div>' : '') + '</div>';
   if (nhD) {
     const s = subOf(nhD);
-    h += s ? `<div class="miss" style="font-weight:600">${esc(nhSubLine(s))}</div>` : `<div class="note" style="margin:2px">${esc(nhMD(nhD))} 没有 31 家提交检查（11/26 起才查），下面是这一天单据上查出来的异常。</div>`;
+    const lastSub = subs.map(x => x.d).sort().pop() || '';
+    h += s ? `<div class="miss" style="font-weight:600">${esc(nhSubLine(s))}</div>`
+      : `<div class="note" style="margin:2px">${esc(nhMD(nhD))} ${nhD > lastSub ? '有没有发单据，第二天 12:15 才查（查完这里会显示 31 家提交）' : '没有 31 家提交检查（11/26 起才查）'}。</div>`;
   } else (hd.ana || []).forEach(t => { h += `<div class="miss" style="font-weight:600">${esc(t)}</div>`; });
+  h += nhSum(all, sg, nhD ? nhMD(nhD) : '本月');
   const open = all.filter(x => !sg[x.id]), nr = open.filter(x => x.lv === 'r').length;
   h += `<div class="kp" style="grid-template-columns:repeat(3,1fr)"><div class="r"><b>${nr}</b><small>🔴 未处理</small></div><div><b style="color:#d97706">${open.length - nr}</b><small>🟡 未处理</small></div><div><b style="color:var(--ok)">${all.length - open.length}</b><small>✅ 已处理</small></div></div>`;
   const pr = (NH.is || []).map((x, i) => [x, i]).filter(([x]) => !nhD || x.d === nhD), stOk = x => !nhSt || nhStores(x).includes(nhSt);
