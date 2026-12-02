@@ -503,7 +503,7 @@ function renderCy() {
 const NH_KINDS = ['未发单据', '限店商品', '商品待确认', '供应商不明', '看不清', '店名不明', '非登记供应商', '合计对不上', '疑似重复'];
 const NH_TIP = { '未发单据': '这一天没发照片也没报「无」', '限店商品': '进了只许指定店订的商品', '商品待确认': '商品名・规格和供应商 Master 对不上（不等于违规）', '供应商不明': '照片看不出供应商', '看不清': '金额看不清／不是納品書', '店名不明': '对不上 31 家', '非登记供应商': '不在供应商名单（整月合计，没有日期）', '合计对不上': '明细加起来不等于合计', '疑似重复': '同一张单可能拍了两次' };
 function nhPick(d) {
-  const rows = (d && d.rows) || [], ok = new Set(NH_KINDS), is = rows.filter(x => x && x.t === 'is' && ok.has(x.kind)), sg = {};
+  const rows = (d && d.rows) || [], ok = new Set(NH_KINDS), is = rows.filter(x => x && (x.t === 'is' || x.t === 'nhp') && ok.has(x.kind)), sg = {};   // 12/02：nhp＝上个月的（月初换月后上个月的日子照样能看）
   const sub = rows.filter(x => x && x.t === 'sub'), nm = rows.filter(x => x && x.t === 'nm');
   is.forEach(x => { if (d.sg && d.sg[x.id]) sg[x.id] = d.sg[x.id]; });
   Object.keys(d.sg || {}).forEach(id => { if (/^kc\|\d{4}-\d{2}\|mon\|/.test(id)) sg[id] = d.sg[id]; });
@@ -599,14 +599,17 @@ function renderNhList() {
   let h = '';
   const sg = NH.sg || {}, hd = NH.head || {}, subs = NH.sub || [], days = nhDays();
   if (nhD && !days.includes(nhD)) nhD = '';
-  const all = (NH.is || []).filter(x => !nhD || x.d === nhD);
+  // 12/02：云端带上个月（nhp）→「全部日期」＝月历现在显示的那个月；没日期的整月项（非登记供应商等）算它自己的月
+  const mons = [...new Set(days.map(d => d.slice(0, 7)).concat(hd.ym ? [hd.ym] : []))].sort();
+  if (nhD) nhCM = nhD.slice(0, 7);
+  if (!nhCM || !mons.includes(nhCM)) nhCM = mons.includes(hd.ym) ? hd.ym : (mons[mons.length - 1] || '');
+  const monOf = x => x.d ? x.d.slice(0, 7) : (x.ym || hd.ym), inView = x => nhD ? x.d === nhD : monOf(x) === nhCM;
+  const all = (NH.is || []).filter(inView);
   h += `<div class="note" style="margin:2px 2px 6px">${esc(hd.ym || '')} 月・电脑 ${esc(hd.at || NH.at || '')} 上传${nhBusy ? '・读取中…' : ''}</div>`;
   // 📅 选日期：全部日期／某一天（‹ › 前后一天）
   const subOf = d => subs.find(s => s.d === d), cntOf = d => (NH.is || []).filter(x => x.d === d && !sg[x.id]).length;
   // 11/30 用户：「像日历一样的选择，然后也在日历上面显示那天有几条异常」→ 月历格子：日子＋未处理异常数＋没发单据店数，点一天看那天，再点一次回到全部日期
   const totOf = d => (NH.is || []).filter(x => x.d === d).length;
-  const mons = [...new Set(days.map(d => d.slice(0, 7)))].sort();
-  if (!nhCM || !mons.includes(nhCM)) nhCM = nhD ? nhD.slice(0, 7) : (mons.includes(hd.ym) ? hd.ym : (mons[mons.length - 1] || hd.ym || ''));
   const mi = mons.indexOf(nhCM), [cy, cm] = (nhCM || '2000-01').split('-').map(Number);
   const first = (new Date(cy, cm - 1, 1).getDay() + 6) % 7, last = new Date(cy, cm, 0).getDate();
   const td = new Date(), today = `${td.getFullYear()}-${String(td.getMonth() + 1).padStart(2, '0')}-${String(td.getDate()).padStart(2, '0')}`;
@@ -621,7 +624,7 @@ function renderNhList() {
   cal += '</div>';
   h += '<div class="card fm" style="padding-top:6px"><div style="display:flex;align-items:center;gap:6px;margin-bottom:6px">'
     + `<label style="flex:1;margin:0">📅 ${esc(nhCM.replace('-', ' 年 '))} 月</label>`
-    + (mons.length > 1 ? `<button class="btn sub calnav"${mi > 0 ? ` onclick="nhCM=${jq(mons[mi - 1] || '')};render()"` : ' disabled'}>‹ 上月</button><button class="btn sub calnav"${mi < mons.length - 1 ? ` onclick="nhCM=${jq(mons[mi + 1] || '')};render()"` : ' disabled'}>下月 ›</button>` : '')
+    + (mons.length > 1 ? `<button class="btn sub calnav"${mi > 0 ? ` onclick="nhCM=${jq(mons[mi - 1] || '')};nhD='';render()"` : ' disabled'}>‹ 上月</button><button class="btn sub calnav"${mi < mons.length - 1 ? ` onclick="nhCM=${jq(mons[mi + 1] || '')};nhD='';render()"` : ' disabled'}>下月 ›</button>` : '')
     + `<button class="btn sub calnav${nhD ? '' : ' on'}" onclick="nhSet('D','')">全部日期</button></div>`
     + cal
     + '<div class="note" style="margin-top:6px">格子里：<b style="color:#d97706">橙色数字</b>＝这天还没处理的异常条数（✓＝都处理了）；<b style="color:var(--bad)">未N</b>＝这天 N 家没发单据。点一天只看那天，再点一次回到全部日期。</div>'
@@ -633,10 +636,10 @@ function renderNhList() {
     h += s ? `<div class="miss" style="font-weight:600">${esc(nhSubLine(s))}</div>`
       : `<div class="note" style="margin:2px">${esc(nhMD(nhD))} ${nhD > lastSub ? '有没有发单据，第二天 12:15 才查（查完这里会显示 31 家提交）' : '没有 31 家提交检查（11/26 起才查）'}。</div>`;
   } else (hd.ana || []).forEach(t => { h += `<div class="miss" style="font-weight:600">${esc(t)}</div>`; });
-  h += nhSum(all, sg, nhD ? nhMD(nhD) : '本月');
+  h += nhSum(all, sg, nhD ? nhMD(nhD) : nhCM.replace('-', ' 年 ') + ' 月');
   const open = all.filter(x => !sg[x.id]), nr = open.filter(x => x.lv === 'r').length;
   h += `<div class="kp" style="grid-template-columns:repeat(3,1fr)"><div class="r"><b>${nr}</b><small>🔴 未处理</small></div><div><b style="color:#d97706">${open.length - nr}</b><small>🟡 未处理</small></div><div><b style="color:var(--ok)">${all.length - open.length}</b><small>✅ 已处理</small></div></div>`;
-  const pr = (NH.is || []).map((x, i) => [x, i]).filter(([x]) => !nhD || x.d === nhD), stOk = x => !nhSt || nhStores(x).includes(nhSt);
+  const pr = (NH.is || []).map((x, i) => [x, i]).filter(([x]) => inView(x)), stOk = x => !nhSt || nhStores(x).includes(nhSt);
   const q = nhQ.trim().toLowerCase(), hit = x => !q || [x.store, x.kind, x.title, x.why, x.fix, x.d, (sg[x.id] || []).join(' ')].join(' ').toLowerCase().includes(q);
   const base = pr.filter(([x]) => (nhS === 'all' || (nhS === 'done') === !!sg[x.id]) && (!nhLv || x.lv === nhLv) && hit(x));
   const kc = {}, sc = {};
