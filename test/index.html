@@ -166,7 +166,7 @@ async function load() {
   } catch (e) { if (!AC) return showKey('读不到（' + e.message + '），等一下再试'); }
   render();
   if (tab === 'sx') loadSx();
-  if (tab === 'msg') loadRq();
+  if (tab === 'msg') loadRq(); else setTimeout(loadRq, 2500);   // 12/3 打开 APP 也读一次需求：刚上线的要提醒（upNotice）
   if (tab === 'ns') loadNs();
   if (tab === 'cy') loadCy();
   if (tab === 'nh') loadNh();
@@ -348,7 +348,7 @@ async function loadRq() {
   if (rqBusy || Date.now() - rqAt < 20000) return; rqBusy = true; rqAt = Date.now();
   try {
     const d = await api('&what=acreq');
-    if (d && d.rows) { RQ = d; rqErr = ''; rqMsg = ''; LS.set('acrq', JSON.stringify(d)); }
+    if (d && d.rows) { RQ = d; rqErr = ''; rqMsg = ''; LS.set('acrq', JSON.stringify(d)); upNotice(d.rows, 'acUpSeen', () => go('msg')); }
     else rqErr = d && d.error === 'device' ? '这台手机没登记' : '读不到（' + ((d && d.error) || '') + '）';
   } catch (e) { rqErr = '读不到（' + e.message + '）'; }
   rqBusy = false; if (tab === 'msg') render();
@@ -369,6 +369,23 @@ function rqDbackGo() { const w = ($('rqdwhy') || {}).value || ''; if (!w.trim())
 function rqYes(id, yes) { rqDo('&act=' + (yes ? 'yes' : 'no') + '&id=' + id, yes ? '同意做，Claude 下次处理。' : '这条不做了。'); }
 function rqReply(id) { const v = ($('rqr_' + id) || {}).value || ''; if (!v.trim()) return; rqDo('&act=reply&id=' + id + '&v=' + encodeURIComponent(v.trim()), '补充好了，Claude 下次一起处理。'); }
 function rqToggle(id) { rqOpen = rqOpen === id ? '' : id; rqMsg = ''; render(); }
+/* 12/3 用户：「上线时候他们会有什么提醒他们是上线了？」「加，四个部门都加」→ 部门提的需求 3 天内刚上线、这台手机还没看过：
+   底部出一条「🎉 新功能已上线」，点文字去「💡 提需求」、点 ✕ 关掉，看过的记在手机里不再提醒。对话（【对话】）不算。 */
+function upNotice(rows, key, open) {
+  let seen = [];
+  try { seen = JSON.parse(LS.get(key, '[]')) || []; } catch (e) { seen = []; }
+  const ts = r => Date.parse(String(r.up || r.t || '').replace(/\//g, '-').replace(' ', 'T') + ':00+09:00') || 0;
+  const fresh = (rows || []).filter(r => r.st === '已上线' && String(r.v || '').indexOf('【对话】') !== 0 && seen.indexOf(r.id) < 0 && Date.now() - ts(r) < 3 * 864e5);
+  let el = document.getElementById('upban');
+  if (!fresh.length) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'upban'; document.body.appendChild(el); }
+  el.style.cssText = 'position:fixed;left:12px;right:12px;bottom:16px;z-index:60;max-width:720px;margin:0 auto;display:flex;gap:8px;align-items:center;padding:12px 14px;border-radius:14px;background:#16a34a;color:#fff;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25)';
+  const txt = fresh.map(r => r.id + ' ' + String(r.v || '').replace(/^【[^】]*】/, '').split('\n')[0].slice(0, 30)).join('；');
+  el.innerHTML = `<span style="flex:1;cursor:pointer">🎉 新功能已上线：${esc(txt)}</span><b style="cursor:pointer;padding:0 6px;font-size:18px">✕</b>`;
+  const done = () => { LS.set(key, JSON.stringify(seen.concat(fresh.map(r => r.id)).slice(-200))); el.remove(); };
+  el.firstChild.onclick = () => { done(); open(); };
+  el.lastChild.onclick = done;
+}
 /* 12/3 用户：「也能跟你对话，解决问题」「现在三个部门一起加」。「💬 问 Claude」：单子开头【对话】，电脑每 1 分钟查（需求监视.py --chat），
    Claude 用 act=reply 回（名字 Claude），回完放「要问你」＝等员工；员工再回一句 → 后台回到「新」→ Claude 接着回；解决了标「已上线」＝已解决。后台不用改。 */
 const CHAT_TAG = '【对话】';
