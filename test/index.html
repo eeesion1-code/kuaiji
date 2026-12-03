@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <base href="../">
-<meta name="test-base" content="d920dd928cbc">
+<meta name="test-base" content="be47725d3d0b">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>会计部</title>
@@ -104,7 +104,7 @@ textarea{min-height:120px;resize:vertical}
 // 11/18 用户：「单独的会计部键这个 APP 也做出来，因为给会计部看，然后让他们说有什么想更新的」。
 // 数据接口和「空桌一览」同一个后台（Apps Script）；会计部密码（或老板密码）才看得到。只有登记过的手机能用（手机编号 dv）。
 const API = 'https://script.google.com/macros/s/AKfycbxDX1OB8iAKYYpfBlncpfov66qsDdWfq6wjs2xNGydXDbkkUPf7NsOwwmd_PG2Dbpe0/exec';
-const APPV = 'kuaiji-v43';   // 11/27 用户「未存现金下架，只要放在本地电脑里」→ TABS 去掉 wc（代码留着）
+const APPV = 'kuaiji-v45';   // 11/27 用户「未存现金下架，只要放在本地电脑里」→ TABS 去掉 wc（代码留着）
 // 11/19 自检：提需求「测试版 → 老板确认 → 正式版」流程跑通（这一行就是自检时上线的改动）
 const TEST = /\/test\//.test(location.pathname);
 const IN_KZ = /\/kongzhuo\//.test(location.pathname);   // 11/19 用户：「会计部跟运营部一样，不是 2 个网页」→ 空桌一览「🧾 会计」打开的是这份网页的副本 kongzhuo/kj.html（内容完全一样）   // 11/19 测试版（kuaiji/test/）：Claude 按需求改好先放这里，老板确认后才换成正式版   // 版本号：和 sw.js 的 V 一起改
@@ -369,14 +369,80 @@ function rqDbackGo() { const w = ($('rqdwhy') || {}).value || ''; if (!w.trim())
 function rqYes(id, yes) { rqDo('&act=' + (yes ? 'yes' : 'no') + '&id=' + id, yes ? '同意做，Claude 下次处理。' : '这条不做了。'); }
 function rqReply(id) { const v = ($('rqr_' + id) || {}).value || ''; if (!v.trim()) return; rqDo('&act=reply&id=' + id + '&v=' + encodeURIComponent(v.trim()), '补充好了，Claude 下次一起处理。'); }
 function rqToggle(id) { rqOpen = rqOpen === id ? '' : id; rqMsg = ''; render(); }
+/* 12/3 用户：「也能跟你对话，解决问题」「现在三个部门一起加」。「💬 问 Claude」：单子开头【对话】，电脑每 1 分钟查（需求监视.py --chat），
+   Claude 用 act=reply 回（名字 Claude），回完放「要问你」＝等员工；员工再回一句 → 后台回到「新」→ Claude 接着回；解决了标「已上线」＝已解决。后台不用改。 */
+const CHAT_TAG = '【对话】';
+const isChat = r => String(r.v || '').indexOf(CHAT_TAG) === 0;
+let chatMsg = '', chatOld = false;
+function chatParts(r) {
+  const s = String(r.v || '').slice(CHAT_TAG.length), out = [], re = /\n【补充 ([^】]*)】/g;
+  let m, last = 0, cur = { me: true, who: r.who, t: r.t };
+  while ((m = re.exec(s))) {
+    out.push(Object.assign({}, cur, { v: s.slice(last, m.index) }));
+    const sp = m[1].split(' '), who = sp.slice(2).join(' ');
+    cur = { me: who !== 'Claude', who: who, t: sp.slice(0, 2).join(' ') };
+    last = m.index + m[0].length;
+  }
+  out.push(Object.assign({}, cur, { v: s.slice(last) }));
+  const mg = [];
+  out.forEach(p => { const q = mg[mg.length - 1]; if (q && !q.me && !p.me) q.v += p.v; else mg.push(p); });
+  return mg;
+}
+async function chatDo(q, okText, after) {
+  const w = (($('mw') || {}).value || '').trim();
+  if (w) LS.set('acWho', w);
+  chatMsg = '<div class="note">发送中…</div>'; render();
+  try {
+    const d = await api('&what=acreq' + q + '&who=' + encodeURIComponent(w || LS.get('acWho', '') || (RQ && RQ.owner ? '股东' : '')));
+    if (d.error) throw new Error(d.error === 'device' ? '这台手机没登记' : d.error);
+    RQ = d; LS.set('acrq', JSON.stringify(d)); chatMsg = `<div class="ok">✓ ${okText}</div>`; if (after) after();
+  } catch (e) { chatMsg = `<div class="err">没发出去：${esc(e.message)}</div>`; }
+  render();
+}
+function chatSend() {
+  const v = (($('chv') || {}).value || '').trim();
+  if (!v) { chatMsg = '<div class="err">请先写要问什么</div>'; return render(); }
+  chatDo('&act=add&v=' + encodeURIComponent(CHAT_TAG + v), '发出去了，Claude 一般几分钟内回，回了会显示在这里。', () => { const e = $('chv'); if (e) e.value = ''; });
+}
+function chatReply(id) {
+  const v = (($('chr_' + id) || {}).value || '').trim();
+  if (!v) return;
+  chatDo('&act=reply&id=' + id + '&v=' + encodeURIComponent(v), '发出去了，Claude 一般几分钟内回。');
+}
+function chatHtml(r) {
+  const wait = r.st === '新' || r.st === '处理中', ask = r.st === '要问你', done = r.st === '已上线' || r.st === '不做';
+  const b = chatParts(r).map(p => `<div style="display:flex;justify-content:${p.me ? 'flex-end' : 'flex-start'};margin:6px 0"><div style="max-width:85%;padding:8px 10px;border-radius:12px;white-space:pre-wrap;word-break:break-word;${p.me ? 'background:var(--soft)' : 'background:var(--card);border:1.5px solid var(--brand)'}">`
+    + `<small style="opacity:.7">${p.me ? esc(p.who || '我') : '🤖 Claude'}　${esc(String(p.t || '').slice(5))}</small><br>${esc(p.v.trim())}</div></div>`).join('');
+  const st = wait ? `<div class="note">⏳ Claude 在看，一般几分钟内回（这页会自动刷新）</div>`
+    : done ? `<div class="note">✓ 已解决${r.note ? '：' + esc(r.note.replace(/^已解决：?/, '')) : ''}</div>`
+    : `<div class="stk"><input id="chr_${esc(r.id)}" placeholder="${ask ? '回 Claude' : '再说一句'}" maxlength="500"><button class="btn" style="background:var(--brand)" onclick="chatReply(${jq(r.id)})">发送</button></div>`;
+  return `<div class="row"><small>${esc(r.id)}</small>${b}${st}</div>`;
+}
+setInterval(() => {
+  if (tab !== 'msg' || rqBusy || !RQ || document.visibilityState !== 'visible') return;
+  if (!(RQ.rows || []).some(r => isChat(r) && (r.st === '新' || r.st === '处理中'))) return;
+  const keep = {};
+  document.querySelectorAll('input, textarea').forEach(e => { if (e.id && e.value) keep[e.id] = e.value; });
+  const fid = document.activeElement && document.activeElement.id;
+  loadRq().then(() => { Object.keys(keep).forEach(k => { const e = $(k); if (e && !e.value) e.value = keep[k]; }); if (fid && $(fid)) $(fid).focus(); });
+}, 21000);
+function renderChat() {
+  const chats = RQ ? (RQ.rows || []).filter(isChat) : [], open = chats.filter(r => r.st !== '已上线' && r.st !== '不做'), old = chats.filter(r => open.indexOf(r) < 0);
+  return `<div class="card" style="border:2px solid var(--brand)"><div class="ct">💬 问 Claude：有问题直接问</div><div class="note">像聊天一样：数字不对、表没出来、不知道怎么用、想查什么，都可以问。<b>Claude 一般几分钟内回</b>，可以一直问下去；要改 APP 的，它会帮你转成下面的「💡 提需求」。</div>`
+    + open.map(chatHtml).join('')
+    + `<textarea id="chv" placeholder="开一个新问题：哪一页、哪天、哪家店、看到什么（最多 900 字）" maxlength="900"></textarea>`
+    + `<button class="btn" onclick="chatSend()">发给 Claude</button>${chatMsg}`
+    + (old.length ? `<div class="note"><a onclick="chatOld=!chatOld;render()" style="color:var(--brand);cursor:pointer">${chatOld ? '收起' : '看'}以前的对话（${old.length}）</a></div>` + (chatOld ? old.slice(0, 10).map(chatHtml).join('') : '') : '')
+    + `</div>`;
+}
 function renderRq() {
-  let h = `<div class="card"><div class="ct">💡 想改什么、想加什么，直接写</div><div class="note">例：「事项汇报想加一个“明天提醒我”」「要付的钱想提前 7 天提醒」。<br>`
+  let h = `<div class="card"><input id="mw" placeholder="你的名字（例：王）" value="${esc(LS.get('acWho', ''))}" maxlength="20"></div>` + renderChat()
+    + `<div class="card"><div class="ct">💡 想改什么、想加什么，直接写</div><div class="note">例：「事项汇报想加一个“明天提醒我”」「要付的钱想提前 7 天提醒」。<br>`
     + `提了以后：<b>Claude 一般 30 分钟内做好</b>，先放<b>测试版</b> → <b>你们先看</b>，还要改就写意见、满意就按「交股东」 → <b>股东按「上线」</b> → 大家手机自动更新。写不清楚的，Claude 会在下面问你。</div>`
-    + `<input id="mw" placeholder="你的名字（例：王）" value="${esc(LS.get('acWho', ''))}" maxlength="20">`
     + `<textarea id="mv" placeholder="写在这里（最多 1000 字）：哪一页、想改成什么样" maxlength="1000">${esc(draft)}</textarea>`
     + `<button class="btn" id="msend" onclick="send()">发送</button>${sendMsg}</div>`;
   if (!RQ) return h + `<div class="card"><div class="note">${rqBusy ? '读取中…' : esc(rqErr || '还没有数据')}</div></div>`;
-  const rows = RQ.rows || [], wait = rows.filter(r => r.st === '做好待确认'), boss = rows.filter(r => r.st === '等老板定'), dept = rows.filter(r => r.st === '部门确认中');
+  const rows = (RQ.rows || []).filter(r => !isChat(r)), wait = rows.filter(r => r.st === '做好待确认'), boss = rows.filter(r => r.st === '等老板定'), dept = rows.filter(r => r.st === '部门确认中');
   if (rqErr) h += `<div class="miss">${esc(rqErr)}（显示的是上次读到的）</div>`;
   if (dept.length) {   // 11/20 部门先看测试版
     const url = (dept.find(r => r.test) || {}).test || '../kuaiji/test/';
@@ -891,7 +957,7 @@ async function gzDo(i, undo) {
 function renderGz() {
   const n = v => v == null ? '—' : Math.round(Number(v) || 0).toLocaleString('ja-JP');
   const ck = ok => ok == null ? '<span class="pill">还不能对</span>' : ok ? '<b style="color:var(--ok)">✅ 一致</b>' : '<b style="color:var(--bad)">⚠ 对不上</b>';
-  let h = `<div class="card"><div class="ct">💰 工资・社内对账</div><div class="note">按<b>付款月</b>对（例：10 月 26 日发的＝9 月份的工资）。电脑每天 <b>13:30</b> 重算。<br>① <b>每店现金工资</b>：「工资统计」表（G 盘 2026給料明細，10 月付的看「26.09」页）每店合计 ＝ KA 云端<b>现金出纳账</b>各店「给料」。<br>② <b>社内</b>：银行取现金・现金存银行・集团银行互转，残高新 ＝ 银行流水 ＝ 现金出纳账。<br>本部工资（社长・本部給料）不在这里对；工资合计（银行＋现金↔残高新）只在电脑上看。<br><b>闭环</b>：对不上的列在「要处理」，只在源头改（工资统计／出纳账／残高新），第二天重算对上了就<b>自动消失</b>；两边都对的（例：另外发的钱）签名写清楚。</div></div>`;
+  let h = `<div class="card"><div class="ct">💰 工资・社内对账</div><div class="note">按<b>付款月</b>对（例：10 月 26 日发的＝9 月份的工资）。电脑每天 <b>13:30</b> 重算。<br>① <b>每店现金工资</b>：「工资统计」表（G 盘 2026給料明細，10 月付的看「26.09」页）每店合计 ＝ KA 云端<b>给料明细</b>「現金合計」＝ <b>现金出纳账</b>各店「给料」＋店长・料理长・平社员奖金（三方一起对）。<br>② <b>社内</b>：银行取现金・现金存银行・集团银行互转，残高新 ＝ 银行流水 ＝ 现金出纳账。<br>本部工资（社长・本部給料）不在这里对；工资合计（银行＋现金↔残高新）只在电脑上看。<br><b>闭环</b>：对不上的列在「要处理」，只在源头改（工资统计／出纳账／残高新），第二天重算对上了就<b>自动消失</b>；两边都对的（例：另外发的钱）签名写清楚。</div></div>`;
   if (!PT) return h + `<div class="card"><div class="note">${ptBusy ? '读取中…' : esc(ptErr || '还没有数据')}</div></div>`;
   if (ptErr) h += `<div class="miss">${esc(ptErr)}（显示的是上次读到的）</div>`;
   const rows = PT.rows || [], hs = rows.filter(x => x && x.k === 'gzh');
@@ -900,7 +966,11 @@ function renderGz() {
   if (ms.indexOf(gzM) < 0) gzM = ms[ms.length - 1];
   const hd = hs.find(x => x.ym === gzM), sn = rows.find(x => x && x.k === 'gzn' && x.ym === gzM), mo = Number(gzM.slice(5));
   const sts = rows.filter(x => x && x.k === 'gzs' && x.ym === gzM), cos = rows.filter(x => x && x.k === 'gzc' && x.ym === gzM);
-  if (ms.length > 1) h += `<div class="tabs" style="position:static;margin:0 0 6px;padding:0">${ms.map(m => `<button class="${m === gzM ? 'on' : ''}" onclick="gzPickM(${jq(m)})">${Number(m.slice(5))}月付款</button>`).join('')}</div>`;
+  // 12/02 用户：「选择月份可以点击用的。因为可以看10月或者11月」→ 按钮写清几月份的工资＋那个月还有几条要处理
+  if (ms.length > 1) h += `<div class="note" style="margin:0 2px 4px">点月份切换：</div><div class="tabs" style="position:static;margin:0 0 6px;padding:0">${ms.map(m => {
+    const k = rows.filter(x => x && x.k === 'gzi' && x.ym === m && !(PT.sg || {})[x.id]).length, pm = (Number(m.slice(5)) + 10) % 12 + 1;
+    return `<button class="${m === gzM ? 'on' : ''}" onclick="gzPickM(${jq(m)})">${Number(m.slice(5))}月付款<small>（${pm}月份工资）</small>${k ? ` <b style="color:var(--bad)">🔴${k}</b>` : ''}</button>`;
+  }).join('')}</div>`;
   h += `<div class="note" style="margin:2px 2px 6px">${esc(hd.at || '')} 算・${mo} 月付款</div>`;
   (hd.why || []).forEach(w => { h += `<div class="miss">⚠ ${esc(w)}</div>`; });
   // 11/25 用户：「我说的3个文档应该就可以闭环了」→ 对不上的每一条：证据＋去哪改；源头改好第二天就不再出现（自动消失），两边都对的签名写清楚（签名和积分对账共用 what=ptdo，编号 pt|gz|…）
@@ -921,6 +991,17 @@ function renderGz() {
   } else h += '<div class="card"><div class="ok" style="margin:0">✓ 全部对上了</div></div>';
   // ① 现金
   const bad = sts.filter(s => s.d);
+  // 12/02 用户：「KA的云端有2026的给料明细…这个跟工资统计26.10月要一样的」「以后核对也是这3种一起检查」→ 有给料明细的月份三方一起看
+  if (hd.ma != null) {
+    const b3 = sts.filter(s => s.ok3 === false), ok3 = hd.a && hd.b && hd.nd3 === 0 && hd.ok1;
+    h += `<div class="card"><div class="ct">① 每店现金工资：工资统计 ↔ 给料明细 ↔ 出纳账　${ck(hd.a && hd.b ? ok3 : null)}</div>`
+      + `<div class="kp" style="grid-template-columns:repeat(4,1fr)"><div><b>${n(hd.a / 10000)}</b><small>工资统计 万円<br>「${esc(hd.gzsheet)}」页</small></div><div><b>${n(hd.ma / 10000)}</b><small>给料明细 万円<br>KA「${esc(hd.msheet)}」</small></div><div><b>${n(hd.b / 10000)}</b><small>出纳账 万円</small></div><div class="${b3.length ? 'r' : ''}"><b>${n(b3.length)}</b><small>家三方不一致</small></div></div>`
+      + (b3.length ? `<div class="miss">三方不一致的店：${b3.map(s => `<b>${esc(s.st)}</b>（${s.dm ? '给料明细' + (s.dm > 0 ? '多' : '少') + ' ' + n(Math.abs(s.dm)) : ''}${s.d ? (s.dm ? '・' : '') + '出纳账' + (s.d > 0 ? '多' : '少') + ' ' + n(Math.abs(s.d)) : ''}）`).join('；')}</div>` : '')
+      + `<table class="ptm gzt"><tr><th>店</th><th>工资统计</th><th>给料明细</th><th>出纳账</th></tr>`
+      + sts.map(s => `<tr${s.ok3 === false ? ' style="color:var(--bad)"' : ''}><td>${esc(s.st)}<small>${esc(s.co)}</small></td><td>${n(s.a)}</td><td>${n(s.m)}${s.dm && Math.abs(s.dm) > 1 ? `<small><b>${s.dm > 0 ? '+' : ''}${n(s.dm)}</b></small>` : ''}</td><td>${n(s.b)}${s.d ? `<small><b>${s.d > 0 ? '+' : ''}${n(s.d)}</b></small>` : ''}</td></tr>`).join('')
+      + `<tr><td><b>合计</b></td><td><b>${n(hd.a)}</b></td><td><b>${n(hd.ma)}</b></td><td><b>${n(hd.b)}</b></td></tr></table>`
+      + `<div class="note">给料明细＝KA 云端 2026給料明細／${esc(hd.msheet)}／各店「現金合計」（社员備考的现金＋时给员工全额）。差 1 円是工资统计里 0.5 円四舍五入，算一致。汇款部分（差引支給額）合计 ${n(hd.mbank)} 円，等 11 家流水出来再对银行。</div></div>`;
+  } else
   h += `<div class="card"><div class="ct">① 每店现金工资：工资统计 ↔ 出纳账　${ck(hd.a && hd.b ? hd.ok1 : null)}</div>`
     + `<div class="kp" style="grid-template-columns:repeat(3,1fr)"><div><b>${n(hd.a / 10000)}</b><small>工资统计 万円<br>「${esc(hd.gzsheet)}」页</small></div><div><b>${n(hd.b / 10000)}</b><small>出纳账 万円</small></div><div class="${hd.b - hd.a ? 'r' : ''}"><b>${n(hd.b - hd.a)}</b><small>差（円）<br>${n(hd.nd)} 家对不上</small></div></div>`
     + (bad.length ? `<div class="miss">对不上的店：${bad.map(s => `<b>${esc(s.st)}</b> 出纳账比工资统计${s.d > 0 ? '多' : '少'} ${n(Math.abs(s.d))}`).join('；')}</div>` : '')
