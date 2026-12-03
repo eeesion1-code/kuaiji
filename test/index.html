@@ -130,7 +130,7 @@ const PVAC = IN_KZ && LS.get('asRole', '') === 'ac';
 function exitPreview() { ['asRole', 'asStaff', 'last', 'acrq'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); location.href = './'; }
 const api = q => fetch(API + '?fmt=json' + q + '&k=' + encodeURIComponent(K) + '&dv=' + DV + '&ua=' + encodeURIComponent(DVUA) + (PVAC ? '&as=ac' : ''), { cache: 'no-store' }).then(r => r.json());
 
-const TABS = [['sx', '📋 事项汇报'], ['ns', '💴 取消料'], ['cy', '🔎 当月预估表异常'], ['nh', '📷 纳品书异常'], ['pt', '🎫 积分对账'], ['bb', '🎁 BB 费用'], ['gz', '💰 工资・社内对账'], ['lab', '👷 人工'], ['bk', '🏦 会计入力银行数校对'], ['msg', '💡 提需求'], ['cash', '资金余额'], ['pay', '要付的钱'], ['pl', '月度损益']];   // 11/19 用户：「没有提需求这个键」——第 5 个在手机上被挤到右边看不见 → 放第 2 个，标签换行全部看得到
+const TABS = [['sx', '📋 事项汇报'], ['ns', '💴 取消料'], ['cy', '🔎 当月预估表异常'], ['nh', '📷 纳品书异常'], ['pt', '🎫 积分对账'], ['bb', '🎁 BB 费用'], ['gz', '💰 工资・社内对账'], ['lab', '👷 人工'], ['fk', '💸 付款闭环'], ['bk', '🏦 会计入力银行数校对'], ['msg', '💡 提需求'], ['cash', '资金余额'], ['pay', '要付的钱'], ['pl', '月度损益']];   // 11/19 用户：「没有提需求这个键」——第 5 个在手机上被挤到右边看不见 → 放第 2 个，标签换行全部看得到
 const INFO = {
   cash: ['各公司银行・现金余额，这个月进了多少、出了多少。', 'Google Drive「11家流水」整理出来的现金流（残高）表。'],
   pay: ['请求书・信用卡要付的钱：哪天付、付多少，快到期的标出来。', '公司档案里的请求书、信用卡明细。'],
@@ -170,7 +170,7 @@ async function load() {
   if (tab === 'ns') loadNs();
   if (tab === 'cy') loadCy();
   if (tab === 'nh') loadNh();
-  if (tab === 'pt' || tab === 'bb' || tab === 'gz' || tab === 'wc' || tab === 'bk') loadPt();
+  if (tab === 'pt' || tab === 'bb' || tab === 'gz' || tab === 'wc' || tab === 'bk' || tab === 'fk') loadPt();
 }
 // 11/28 用户：「这一块人工（空桌一览・集团总营业额的「人工」），也要显示到会计部 APP 按键这」「营业额不能看」「是复制过去，不是搬过去」
 //   → 框架打开空桌一览同一页的会计部模式（?ac=1：只有人工，营业额金额不显示）；后台 what=labsales（会计部密码）
@@ -181,7 +181,7 @@ function labShow() {
   if (tab === 'lab' && !w.firstChild) w.innerHTML = `<iframe src="https://eeesion1-code.github.io/kongzhuo/?ac=1" title="人工" style="width:100%;height:calc(100vh - 150px);min-height:560px;border:1px solid var(--line);border-radius:12px;background:var(--card)"></iframe>`;
   w.style.display = tab === 'lab' ? 'block' : 'none';
 }
-function go(t) { tab = t; LS.set('acTab', t); sendMsg = ''; render(); window.scrollTo(0, 0); if (t === 'sx') loadSx(); if (t === 'msg') loadRq(); if (t === 'ns') loadNs(); if (t === 'cy') loadCy(); if (t === 'nh') loadNh(); if (t === 'pt' || t === 'bb' || t === 'gz' || t === 'wc' || t === 'bk') loadPt(); }
+function go(t) { tab = t; LS.set('acTab', t); sendMsg = ''; render(); window.scrollTo(0, 0); if (t === 'sx') loadSx(); if (t === 'msg') loadRq(); if (t === 'ns') loadNs(); if (t === 'cy') loadCy(); if (t === 'nh') loadNh(); if (t === 'pt' || t === 'bb' || t === 'gz' || t === 'wc' || t === 'bk' || t === 'fk') loadPt(); }
 function ask(t) { const nm = TABS.find(x => x[0] === t)[1]; draft = `【${nm}】`; go('msg'); setTimeout(() => { const e = $('mv'); if (e) { e.focus(); e.setSelectionRange(e.value.length, e.value.length); } }, 50); }
 function render() {
   $('keybox').style.display = 'none'; $('main').style.display = 'block';
@@ -198,6 +198,7 @@ function render() {
   else if (tab === 'gz') h += renderGz();
   else if (tab === 'lab') h += renderLab();
   else if (tab === 'bk') h += renderBk();
+  else if (tab === 'fk') h += renderFk();
   else if (tab === 'wc') h += renderWc();
   else {
     const nm = TABS.find(x => x[0] === tab)[1], [what, src] = INFO[tab];
@@ -805,7 +806,7 @@ async function loadPt(force) {
     if (d && d.rows) { PT = d; ptErr = ''; LS.set('acpt', JSON.stringify(d)); }
     else ptErr = d && d.error === 'device' ? '这台手机没登记' : '读不到（' + ((d && d.error) || '') + '）';
   } catch (e) { ptErr = '读不到（' + e.message + '）'; }
-  ptBusy = false; if (tab === 'pt' || tab === 'bb' || tab === 'gz' || tab === 'wc' || tab === 'bk') render();
+  ptBusy = false; if (tab === 'pt' || tab === 'bb' || tab === 'gz' || tab === 'wc' || tab === 'bk' || tab === 'fk') render();
 }
 let ptP = LS.get('ptP', 'm0'), ptFrom = LS.get('ptFrom', ''), ptTo = LS.get('ptTo', '');
 function ptSetP(k) { ptP = k; LS.set('ptP', k); ptStore = ''; render(); }
@@ -1179,6 +1180,68 @@ function renderBk() {
     if (op.length) h += '<div class="grp">要处理（补传到云端，第二天自动消失）</div>' + op.map(card).join('');
     if (dn.length) h += '<div class="grp">已签名</div>' + dn.map(card).join('');
   } else h += '<div class="card"><div class="ok" style="margin:0">✓ 全部齐全</div></div>';
+  h += `<button class="btn sub" onclick="loadPt(1)">🔄 重新读取</button>`;
+  return h;
+}
+
+// ===== 12/04 💸 付款闭环（用户：「要更快的知道付款闭环…付了不认识的付款，没有在里面的要第一时间告诉」「可以定时，可以签名」）
+// 电脑 会计部\应付清单\付款日检.py 每天 10:50・20:20 下载 11 家流水＋读白名单，按 26.04 以来的付款履历（每家公司每月该付什么，含银行自动扣款）核对
+//   应付 → 白名单申请 → 银行实付，跑完马上重传「积分对账」表（行 k＝fkh 总头・fkc 每家公司・fki 每条，编号 pt|fk|月|种类|公司|收款方），读 what=pt（不用改后台）。
+// 签名和积分对账共用 what=ptdo。只放收款方名称・金额・日期，收款账号不上 APP。
+let fkM = LS.get('acfkm', '');
+function fkPickM(m) { fkM = m; LS.set('acfkm', m); render(); }
+const FK_WHY = ['正常（有请求书・合同）', '已付（流水晚记／别的账户付的）', '已安排付款', '停用了，以后不付', '改由别家公司付', '付重了，已要求退款／抵扣', '其他'];
+async function fkDo(i, undo) {
+  const it = (PT.rows || []).filter(x => x && x.k === 'fki')[i]; if (!it) return;
+  const who = (($('fkw') || {}).value || '').trim(), why = (($('fkr_' + i) || {}).value || ''), note = (($('fkh_' + i) || {}).value || '').trim();
+  if (!undo && !who) { ptMsg[it.id] = '<div class="err">请先在上面写你的名字</div>'; return render(); }
+  if (!undo && !why) { ptMsg[it.id] = '<div class="err">请选原因</div>'; return render(); }
+  if (!undo && /其他|停用|改由|付重/.test(why) && !note) { ptMsg[it.id] = '<div class="err">要写说明（是什么款、谁确认的）</div>'; return render(); }
+  if (who) LS.set('acWho', who);
+  ptMsg[it.id] = '<div class="note">保存中…</div>'; render();
+  try {
+    const q = '&what=ptdo&ids=' + encodeURIComponent(JSON.stringify([it.id])) + '&who=' + encodeURIComponent(who || '—') + (undo ? '&act=undo' : '&how=' + encodeURIComponent(why + (note ? '：' + note : '')))
+      + '&ctx=' + encodeURIComponent(JSON.stringify({ 店: it.co, 类: '付款闭环', 摘: it.m + ' ' + it.t }));
+    const d = await api(q);
+    if (d.error) throw new Error(d.error === 'device' ? '这台手机没登记' : d.error);
+    PT = d; LS.set('acpt', JSON.stringify(d)); ptMsg[it.id] = undo ? '<div class="note">已撤销</div>' : '';
+  } catch (e) { ptMsg[it.id] = `<div class="err">没保存：${esc(e.message)}</div>`; }
+  render();
+}
+function renderFk() {
+  let h = `<div class="card"><div class="ct">💸 付款闭环</div><div class="note"><b>应付 → 申请 → 实付</b>：电脑按 4 月以来的银行流水和白名单，认出每家公司每月该付哪些款（含 T/H/R/G、リクエ、社保、税理士等<b>银行自动扣款</b>），每天 <b>10:50・20:20</b> 下载 11 家流水、读白名单核对。<br>🔴 <b>❓不认识的付款</b>（银行付了、白名单没申请、以前也没付过）・<b>重复付款</b>・<b>该付没付</b>・<b>申请了没付</b>　🟡 第一次付的收款方・申请金额比平常大・金额不对・流水没更新<br><b>闭环</b>：源头改好（补付、补登白名单、流水补记）第二天自动消失；本来就对的签名写原因。<b>流水越勤上传，越早发现</b>。</div></div>`;
+  if (!PT) return h + `<div class="card"><div class="note">${ptBusy ? '读取中…' : esc(ptErr || '还没有数据')}</div></div>`;
+  if (ptErr) h += `<div class="miss">${esc(ptErr)}（显示的是上次读到的）</div>`;
+  const rows = PT.rows || [], hd = rows.find(x => x && x.k === 'fkh');
+  if (!hd) return h + '<div class="card"><div class="note">还没有生成（电脑每天 10:50・20:20 生成）</div></div><button class="btn sub" onclick="loadPt(1)">🔄 重新读取</button>';
+  const ms = hd.ms || []; const m = ms.includes(fkM) ? fkM : ms[ms.length - 1];
+  h += `<div class="note" style="margin:2px 2px 6px">${esc(hd.at || '')} 查</div>`;
+  if (ms.length > 1) h += `<div class="tabs" style="position:static;margin:0 0 6px;padding:0">${ms.map(x => `<button class="${x === m ? 'on' : ''}" onclick="fkPickM(${jq(x)})">20${esc(x.slice(0, 2))}年${Number(x.slice(3))}月</button>`).join('')}</div>`;
+  ((hd.sum || {})[m] || []).forEach(w => { h += `<div class="note" style="margin:2px 2px">${esc(w)}</div>`; });
+  const cs = rows.filter(x => x && x.k === 'fkc' && x.m === m), sg = PT.sg || {};
+  const its = rows.filter(x => x && x.k === 'fki'), mi = its.filter(x => x.m === m);
+  const opn = co => mi.filter(x => x.co === co && !sg[x.id]);
+  h += `<div class="card"><table class="ptm"><tr><th>公司</th><th>每月应付</th><th>✅已付</th><th>🔴</th><th>🟡</th><th>流水记到</th></tr>`
+    + cs.map(c => { const o = opn(c.co), r = o.filter(x => x.lv === 'r').length, y = o.filter(x => x.lv === 'y').length;
+      return `<tr><td><b>${esc(c.co)}</b><small>${r ? '<span style="color:var(--bad)">要查</span>' : '✅ 完整'}</small></td><td>${c.mon}</td><td>${c.ok}</td><td style="color:${r ? 'var(--bad)' : 'inherit'}"><b>${r || ''}</b></td><td>${y || ''}</td><td>${c.cut ? esc(c.cut.slice(5).replace('-', '/')) : '<span style="color:var(--bad)">未记</span>'}</td></tr>`; }).join('')
+    + `</table><div class="note">🔴🟡 只数还没签名的。「流水记到」＝这家 11 家流水本月记到哪天，之后的付款电脑还看不到。</div></div>`;
+  const op = mi.filter(x => !sg[x.id]), dn = mi.filter(x => sg[x.id]);
+  h += `<div class="kp" style="grid-template-columns:repeat(3,1fr)"><div class="${op.some(x => x.lv === 'r') ? 'r' : ''}"><b>${op.filter(x => x.lv === 'r').length}</b><small>🔴 要查</small></div><div><b>${op.filter(x => x.lv === 'y').length}</b><small>🟡 要看</small></div><div><b style="color:var(--ok)">${dn.length}</b><small>✅ 已签名</small></div></div>`;
+  if (!mi.length) return h + '<div class="card"><div class="ok" style="margin:0">✓ 这个月没有要处理的</div></div><button class="btn sub" onclick="loadPt(1)">🔄 重新读取</button>';
+  h += `<div class="card"><div class="note" style="margin-top:0">签名用的名字</div><input id="fkw" value="${esc(LS.get('acWho', '') || (AC && AC.owner ? '股东' : ''))}" placeholder="你的名字" style="margin-top:4px"></div>`;
+  const newIds = new Set(hd.new || []);
+  const card = x => {
+    const s = sg[x.id], i = its.indexOf(x);
+    return `<div class="it ${s ? 'sg' : (x.lv === 'r' ? 'cr' : '')}"><div class="nm">${s ? '✅' : (x.lv === 'r' ? '🔴' : '🟡')} ${esc(x.co)} · ${esc(x.t)}${newIds.has(x.id) && !s ? ' <span class="pill p3">新</span>' : ''}</div>`
+      + `<div class="why">${esc(x.why)}</div><div class="fix">👉 ${esc(x.fix)}</div>`
+      + (s ? `<div class="sgd">✅ ${esc(s[0])}　${esc(String(s[1] || '').slice(5, 16))}${s[2] ? '：' + esc(s[2]) : ''}<a onclick="fkDo(${i},1)">撤销</a></div>`
+        : (x.kind === 'stale' ? '<div class="note">流水更新上传后自动消失</div>' : `<div class="ptsg"><select id="fkr_${i}"><option value="">选原因…</option>${FK_WHY.map(w => `<option>${w}</option>`).join('')}</select><input id="fkh_${i}" placeholder="说明（是什么款、谁确认的）"><button onclick="fkDo(${i})">✅ 已处理</button></div>`))
+      + (ptMsg[x.id] || '') + '</div>';
+  };
+  const red = op.filter(x => x.lv === 'r'), yel = op.filter(x => x.lv === 'y');
+  if (red.length) h += '<div class="grp">🔴 要查（付款对不上）</div>' + red.map(card).join('');
+  if (yel.length) h += '<div class="grp">🟡 要看</div>' + yel.map(card).join('');
+  if (dn.length) h += '<div class="grp">已签名</div>' + dn.map(card).join('');
   h += `<button class="btn sub" onclick="loadPt(1)">🔄 重新读取</button>`;
   return h;
 }
