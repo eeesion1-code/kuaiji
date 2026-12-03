@@ -1253,7 +1253,7 @@ function renderFk() {
 // 电脑 会计部\应付清单\CFO每周.py（付款日检 每天 10:50・20:20 跑完调用）算好，和付款闭环一起写进「积分对账」表，读 what=pt（不用改后台）：
 //   cfh 总头・cfc 每家公司（余额・4 周营业进账・社内调拨净额・4 周要付・4 周后预计）・cfb 每个银行账户・cfp 未来 4 周要付的每一笔・cfx 要 CFO 看的事（改账号・新增收款方・超上限没写谁批）
 // 余额＝11 家流水最新那页（期初＋收−支），只算银行；收款账号只在电脑比对，不上 APP。签名共用 what=ptdo（编号 pt|cf|…）。会计部密码・股东密码都看得到。
-const CF_WHY = ['已打电话确认（对方真的换了账号）', '已确认是正常的收款方', '已补写审批人', '还没付，先停下', '其他'];
+const CF_WHY = ['已打电话确认（对方真的换了账号）', '已确认是正常的收款方', '已补写审批人', '已问会计：改得对（有凭据）', '已改回原来的', '还没付，先停下', '其他'];
 let cfCo = LS.get('accfco', ''), payCo = LS.get('acpayco', '');
 function cfPick(c) { cfCo = cfCo === c ? '' : c; LS.set('accfco', cfCo); render(); }
 function payPick(c) { payCo = c; LS.set('acpayco', c); render(); }
@@ -1265,7 +1265,7 @@ async function cfDo(i, undo) {
   const who = (($('cfw') || {}).value || '').trim(), why = (($('cfr_' + i) || {}).value || ''), note = (($('cfh_' + i) || {}).value || '').trim();
   if (!undo && !who) { ptMsg[it.id] = '<div class="err">请先在上面写你的名字</div>'; return render(); }
   if (!undo && !why) { ptMsg[it.id] = '<div class="err">请选原因</div>'; return render(); }
-  if (!undo && /其他|电话/.test(why) && !note) { ptMsg[it.id] = '<div class="err">要写说明（打给谁、对方怎么说）</div>'; return render(); }
+  if (!undo && /其他|电话|改得对/.test(why) && !note) { ptMsg[it.id] = '<div class="err">要写说明（打给谁、对方怎么说）</div>'; return render(); }
   if (who) LS.set('acWho', who);
   ptMsg[it.id] = '<div class="note">保存中…</div>'; render();
   try {
@@ -1283,7 +1283,7 @@ function cfHead(h) {
   return h;
 }
 function renderCfo() {
-  let h = cfHead(`<div class="card"><div class="ct">👔 CFO 每周确认</div><div class="note">CFO 不一笔一笔看，只看四件事：<b>① 钱够不够</b>（未来 4 周）<b>② 改账号・新收款方</b>（防诈骗，要亲自确认）<b>③ 超上限没人批的</b> <b>④ 付款闭环还没处理的 🔴</b>。<br>电脑每天 10:50・20:20 更新；每周一早上推送一份摘要。</div></div>`);
+  let h = cfHead(`<div class="card"><div class="ct">👔 CFO 每周确认</div><div class="note">CFO 不一笔一笔看，只看四件事：<b>① 钱够不够</b>（未来 4 周）<b>② 改账号・新收款方・申请表事后被改</b>（防诈骗，要亲自确认）<b>③ 超上限没人批的</b> <b>④ 付款闭环还没处理的 🔴</b>。<br>电脑每天 10:50・20:20 更新；每周一早上推送一份摘要。</div></div>`);
   if (!PT) return h;
   const rows = PT.rows || [], hd = rows.find(x => x && x.k === 'cfh');
   if (!hd) return h + '<div class="card"><div class="note">还没有生成（电脑每天 10:50・20:20 生成）</div></div><button class="btn sub" onclick="loadPt(1)">🔄 重新读取</button>';
@@ -1301,7 +1301,7 @@ function renderCfo() {
   // ②③ 要 CFO 确认的
   const xs = rows.filter(x => x && x.k === 'cfx'), op = xs.filter(x => !sg[x.id]), dn = xs.filter(x => sg[x.id]);
   const fkr = rows.filter(x => x && x.k === 'fki' && x.lv === 'r' && !sg[x.id]);
-  h += `<div class="kp" style="grid-template-columns:repeat(3,1fr)"><div class="${op.some(x => x.kind === 'acct') ? 'r' : ''}"><b>${op.filter(x => x.kind === 'acct').length}</b><small>改账号</small></div><div><b>${op.filter(x => x.kind !== 'acct').length}</b><small>新收款方・没人批</small></div><div class="${fkr.length ? 'r' : ''}" onclick="go('fk')" style="cursor:pointer"><b>${fkr.length}</b><small>付款闭环 🔴 未处理 ›</small></div></div>`;
+  h += `<div class="kp" style="grid-template-columns:repeat(3,1fr)"><div class="${op.some(x => x.kind === 'acct' || x.kind === 'wledit') ? 'r' : ''}"><b>${op.filter(x => x.kind === 'acct' || x.kind === 'wledit').length}</b><small>改账号・申请表被改</small></div><div><b>${op.filter(x => x.kind !== 'acct' && x.kind !== 'wledit').length}</b><small>新收款方・没人批</small></div><div class="${fkr.length ? 'r' : ''}" onclick="go('fk')" style="cursor:pointer"><b>${fkr.length}</b><small>付款闭环 🔴 未处理 ›</small></div></div>`;
   if (xs.length) {
     h += `<div class="card"><div class="note" style="margin-top:0">签名用的名字</div><input id="cfw" value="${esc(LS.get('acWho', '') || (AC && AC.owner ? '股东' : ''))}" placeholder="你的名字" style="margin-top:4px"></div>`;
     const card = x => {
@@ -1311,12 +1311,13 @@ function renderCfo() {
           : `<div class="ptsg"><select id="cfr_${i}"><option value="">选原因…</option>${CF_WHY.map(w => `<option>${w}</option>`).join('')}</select><input id="cfh_${i}" placeholder="说明（打给谁、对方怎么说）"><button onclick="cfDo(${i})">✅ 已确认</button></div>`)
         + (ptMsg[x.id] || '') + '</div>';
     };
-    const g1 = op.filter(x => x.kind === 'acct'), g2 = op.filter(x => x.kind === 'newp'), g3 = op.filter(x => x.kind === 'noappr');
+    const g1 = op.filter(x => x.kind === 'acct'), g2 = op.filter(x => x.kind === 'newp'), g3 = op.filter(x => x.kind === 'noappr'), g4 = op.filter(x => x.kind === 'wledit');
     if (g1.length) h += '<div class="grp">🔴 ② 改账号（CFO 亲自打电话确认后再付）</div>' + g1.map(card).join('');
+    if (g4.length) h += '<div class="grp">🔴 ② 申请表事后被改（已付的行改了金额・收款方・公司，或被删掉、付款日往前改）</div>' + g4.map(card).join('');
     if (g2.length) h += '<div class="grp">🟡 ② 新增收款方</div>' + g2.map(card).join('');
     if (g3.length) h += '<div class="grp">🟡 ③ 超过上限、没写谁批的</div>' + g3.map(card).join('');
     if (dn.length) h += '<div class="grp">已确认</div>' + dn.map(card).join('');
-  } else h += '<div class="card"><div class="ok" style="margin:0">✓ 没有改账号、新收款方、没人批的</div></div>';
+  } else h += '<div class="card"><div class="ok" style="margin:0">✓ 没有改账号、申请表事后被改、新收款方、没人批的</div></div>';
   h += `<button class="btn sub" onclick="loadPt(1)">🔄 重新读取</button>`;
   return h;
 }
