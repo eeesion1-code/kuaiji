@@ -130,7 +130,7 @@ const PVAC = IN_KZ && LS.get('asRole', '') === 'ac';
 function exitPreview() { ['asRole', 'asStaff', 'last', 'acrq'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); location.href = './'; }
 const api = q => fetch(API + '?fmt=json' + q + '&k=' + encodeURIComponent(K) + '&dv=' + DV + '&ua=' + encodeURIComponent(DVUA) + (PVAC ? '&as=ac' : ''), { cache: 'no-store' }).then(r => r.json());
 
-const TABS = [['sx', '📋 事项汇报'], ['ns', '💴 取消料'], ['cy', '🔎 当月预估表异常'], ['nh', '📷 纳品书异常'], ['pt', '🎫 积分对账'], ['bb', '🎁 BB 费用'], ['gz', '💰 工资・社内对账'], ['lab', '👷 人工'], ['fk', '💸 付款闭环'], ['bk', '🏦 会计入力银行数校对'], ['msg', '💡 提需求'], ['cash', '资金余额'], ['pay', '要付的钱'], ['pl', '月度损益']];   // 11/19 用户：「没有提需求这个键」——第 5 个在手机上被挤到右边看不见 → 放第 2 个，标签换行全部看得到
+const TABS = [['sx', '📋 事项汇报'], ['cfo', '👔 CFO 每周确认'], ['ns', '💴 取消料'], ['cy', '🔎 当月预估表异常'], ['nh', '📷 纳品书异常'], ['pt', '🎫 积分对账'], ['bb', '🎁 BB 费用'], ['gz', '💰 工资・社内对账'], ['lab', '👷 人工'], ['fk', '💸 付款闭环'], ['bk', '🏦 会计入力银行数校对'], ['msg', '💡 提需求'], ['cash', '资金余额'], ['pay', '要付的钱'], ['pl', '月度损益']];   // 11/19 用户：「没有提需求这个键」——第 5 个在手机上被挤到右边看不见 → 放第 2 个，标签换行全部看得到
 const INFO = {
   cash: ['各公司银行・现金余额，这个月进了多少、出了多少。', 'Google Drive「11家流水」整理出来的现金流（残高）表。'],
   pay: ['请求书・信用卡要付的钱：哪天付、付多少，快到期的标出来。', '公司档案里的请求书、信用卡明细。'],
@@ -170,7 +170,7 @@ async function load() {
   if (tab === 'ns') loadNs();
   if (tab === 'cy') loadCy();
   if (tab === 'nh') loadNh();
-  if (tab === 'pt' || tab === 'bb' || tab === 'gz' || tab === 'wc' || tab === 'bk' || tab === 'fk') loadPt();
+  if (tab === 'pt' || tab === 'bb' || tab === 'gz' || tab === 'wc' || tab === 'bk' || tab === 'fk' || tab === 'cfo' || tab === 'cash' || tab === 'pay') loadPt();
 }
 // 11/28 用户：「这一块人工（空桌一览・集团总营业额的「人工」），也要显示到会计部 APP 按键这」「营业额不能看」「是复制过去，不是搬过去」
 //   → 框架打开空桌一览同一页的会计部模式（?ac=1：只有人工，营业额金额不显示）；后台 what=labsales（会计部密码）
@@ -181,7 +181,7 @@ function labShow() {
   if (tab === 'lab' && !w.firstChild) w.innerHTML = `<iframe src="https://eeesion1-code.github.io/kongzhuo/?ac=1" title="人工" style="width:100%;height:calc(100vh - 150px);min-height:560px;border:1px solid var(--line);border-radius:12px;background:var(--card)"></iframe>`;
   w.style.display = tab === 'lab' ? 'block' : 'none';
 }
-function go(t) { tab = t; LS.set('acTab', t); sendMsg = ''; render(); window.scrollTo(0, 0); if (t === 'sx') loadSx(); if (t === 'msg') loadRq(); if (t === 'ns') loadNs(); if (t === 'cy') loadCy(); if (t === 'nh') loadNh(); if (t === 'pt' || t === 'bb' || t === 'gz' || t === 'wc' || t === 'bk' || t === 'fk') loadPt(); }
+function go(t) { tab = t; LS.set('acTab', t); sendMsg = ''; render(); window.scrollTo(0, 0); if (t === 'sx') loadSx(); if (t === 'msg') loadRq(); if (t === 'ns') loadNs(); if (t === 'cy') loadCy(); if (t === 'nh') loadNh(); if (t === 'pt' || t === 'bb' || t === 'gz' || t === 'wc' || t === 'bk' || t === 'fk' || t === 'cfo' || t === 'cash' || t === 'pay') loadPt(); }
 function ask(t) { const nm = TABS.find(x => x[0] === t)[1]; draft = `【${nm}】`; go('msg'); setTimeout(() => { const e = $('mv'); if (e) { e.focus(); e.setSelectionRange(e.value.length, e.value.length); } }, 50); }
 function render() {
   $('keybox').style.display = 'none'; $('main').style.display = 'block';
@@ -199,6 +199,9 @@ function render() {
   else if (tab === 'lab') h += renderLab();
   else if (tab === 'bk') h += renderBk();
   else if (tab === 'fk') h += renderFk();
+  else if (tab === 'cfo') h += renderCfo();
+  else if (tab === 'cash') h += renderCash();
+  else if (tab === 'pay') h += renderPay();
   else if (tab === 'wc') h += renderWc();
   else {
     const nm = TABS.find(x => x[0] === tab)[1], [what, src] = INFO[tab];
@@ -806,7 +809,7 @@ async function loadPt(force) {
     if (d && d.rows) { PT = d; ptErr = ''; LS.set('acpt', JSON.stringify(d)); }
     else ptErr = d && d.error === 'device' ? '这台手机没登记' : '读不到（' + ((d && d.error) || '') + '）';
   } catch (e) { ptErr = '读不到（' + e.message + '）'; }
-  ptBusy = false; if (tab === 'pt' || tab === 'bb' || tab === 'gz' || tab === 'wc' || tab === 'bk' || tab === 'fk') render();
+  ptBusy = false; if (tab === 'pt' || tab === 'bb' || tab === 'gz' || tab === 'wc' || tab === 'bk' || tab === 'fk' || tab === 'cfo' || tab === 'cash' || tab === 'pay') render();
 }
 let ptP = LS.get('ptP', 'm0'), ptFrom = LS.get('ptFrom', ''), ptTo = LS.get('ptTo', '');
 function ptSetP(k) { ptP = k; LS.set('ptP', k); ptStore = ''; render(); }
@@ -1244,6 +1247,103 @@ function renderFk() {
   if (dn.length) h += '<div class="grp">已签名</div>' + dn.map(card).join('');
   h += `<button class="btn sub" onclick="loadPt(1)">🔄 重新读取</button>`;
   return h;
+}
+
+// ===== 12/04 👔 CFO 每周确认・资金余额・要付的钱（用户：「正常CFO怎么管钱…CFO确认什么」→「需要的，然后股东可看」）
+// 电脑 会计部\应付清单\CFO每周.py（付款日检 每天 10:50・20:20 跑完调用）算好，和付款闭环一起写进「积分对账」表，读 what=pt（不用改后台）：
+//   cfh 总头・cfc 每家公司（余额・4 周营业进账・社内调拨净额・4 周要付・4 周后预计）・cfb 每个银行账户・cfp 未来 4 周要付的每一笔・cfx 要 CFO 看的事（改账号・新增收款方・超上限没写谁批）
+// 余额＝11 家流水最新那页（期初＋收−支），只算银行；收款账号只在电脑比对，不上 APP。签名共用 what=ptdo（编号 pt|cf|…）。会计部密码・股东密码都看得到。
+const CF_WHY = ['已打电话确认（对方真的换了账号）', '已确认是正常的收款方', '已补写审批人', '还没付，先停下', '其他'];
+let cfCo = LS.get('accfco', ''), payCo = LS.get('acpayco', '');
+function cfPick(c) { cfCo = cfCo === c ? '' : c; LS.set('accfco', cfCo); render(); }
+function payPick(c) { payCo = c; LS.set('acpayco', c); render(); }
+const cfWan = v => { v = Number(v) || 0; const a = Math.abs(v); return (v < 0 ? '−' : '') + (a >= 1e8 ? (a / 1e8).toFixed(2) + ' 亿' : Math.round(a / 1e4).toLocaleString('ja-JP') + ' 万'); };
+const cfYen = v => (Number(v) || 0).toLocaleString('ja-JP');
+const cfMd = d => d ? Number(d.slice(5, 7)) + '/' + Number(d.slice(8, 10)) : '';
+async function cfDo(i, undo) {
+  const it = (PT.rows || []).filter(x => x && x.k === 'cfx')[i]; if (!it) return;
+  const who = (($('cfw') || {}).value || '').trim(), why = (($('cfr_' + i) || {}).value || ''), note = (($('cfh_' + i) || {}).value || '').trim();
+  if (!undo && !who) { ptMsg[it.id] = '<div class="err">请先在上面写你的名字</div>'; return render(); }
+  if (!undo && !why) { ptMsg[it.id] = '<div class="err">请选原因</div>'; return render(); }
+  if (!undo && /其他|电话/.test(why) && !note) { ptMsg[it.id] = '<div class="err">要写说明（打给谁、对方怎么说）</div>'; return render(); }
+  if (who) LS.set('acWho', who);
+  ptMsg[it.id] = '<div class="note">保存中…</div>'; render();
+  try {
+    const q = '&what=ptdo&ids=' + encodeURIComponent(JSON.stringify([it.id])) + '&who=' + encodeURIComponent(who || '—') + (undo ? '&act=undo' : '&how=' + encodeURIComponent(why + (note ? '：' + note : '')))
+      + '&ctx=' + encodeURIComponent(JSON.stringify({ 店: it.co, 类: 'CFO确认', 摘: it.t }));
+    const d = await api(q);
+    if (d.error) throw new Error(d.error === 'device' ? '这台手机没登记' : d.error);
+    PT = d; LS.set('acpt', JSON.stringify(d)); ptMsg[it.id] = undo ? '<div class="note">已撤销</div>' : '';
+  } catch (e) { ptMsg[it.id] = `<div class="err">没保存：${esc(e.message)}</div>`; }
+  render();
+}
+function cfHead(h) {
+  if (!PT) return h + `<div class="card"><div class="note">${ptBusy ? '读取中…' : esc(ptErr || '还没有数据')}</div></div>`;
+  if (ptErr) h += `<div class="miss">${esc(ptErr)}（显示的是上次读到的）</div>`;
+  return h;
+}
+function renderCfo() {
+  let h = cfHead(`<div class="card"><div class="ct">👔 CFO 每周确认</div><div class="note">CFO 不一笔一笔看，只看四件事：<b>① 钱够不够</b>（未来 4 周）<b>② 改账号・新收款方</b>（防诈骗，要亲自确认）<b>③ 超上限没人批的</b> <b>④ 付款闭环还没处理的 🔴</b>。<br>电脑每天 10:50・20:20 更新；每周一早上推送一份摘要。</div></div>`);
+  if (!PT) return h;
+  const rows = PT.rows || [], hd = rows.find(x => x && x.k === 'cfh');
+  if (!hd) return h + '<div class="card"><div class="note">还没有生成（电脑每天 10:50・20:20 生成）</div></div><button class="btn sub" onclick="loadPt(1)">🔄 重新读取</button>';
+  const cs = rows.filter(x => x && x.k === 'cfc'), sg = PT.sg || {};
+  const asof = cs.map(c => c.d).filter(Boolean).sort().pop();
+  h += `<div class="note" style="margin:2px 2px 6px">${esc(hd.at || '')} 算　余额截至 ${cfMd(asof)}（流水记到的日子）　预计期间 ${cfMd(hd.start)}〜${cfMd(hd.end)}</div>`;
+  // ① 钱够不够
+  h += `<div class="kp" style="grid-template-columns:repeat(2,1fr)"><div><b>${cfWan(hd.bal)}</b><small>银行余额（11 家）</small></div><div class="${hd.left < 0 ? 'r' : ''}"><b style="color:${hd.left < 0 ? 'var(--bad)' : 'var(--ok)'}">${cfWan(hd.left)}</b><small>4 周后预计</small></div></div>`;
+  h += `<div class="card"><div class="ct">① 未来 4 周钱够不够</div><div class="note">4 周后预计 ＝ 现在余额 ＋ 营业进账 ＋ 社内调拨 − 要付。营业进账・社内调拨按最近 3 个月平均；要付＝每月固定要付的（含自动扣款）＋白名单已申请的。</div>`
+    + `<table class="ptm"><tr><th>公司</th><th>余额</th><th>＋进账</th><th>−要付</th><th>4周后</th></tr>`
+    + cs.map(c => `<tr class="${cfCo === c.co ? 'on' : ''}" onclick="cfPick(${jq(c.co)})"><td><b>${esc(c.co)}</b><small>${c.left < 0 ? '<span style="color:var(--bad)">⚠ 可能不够</span>' : '够'}</small></td><td>${cfWan(c.bal)}</td><td>${cfWan(c.sales + c.inner)}</td><td>${cfWan(c.due)}</td><td style="color:${c.left < 0 ? 'var(--bad)' : 'inherit'}"><b>${cfWan(c.left)}</b></td></tr>`
+      + (cfCo === c.co ? `<tr class="on"><td colspan="5"><small>营业进账 ${cfWan(c.sales)}・社内调拨 ${cfWan(c.inner)}（负数＝平常转出去比转进来多）<br>最大的几笔要付：${(c.big || []).map(esc).join('、') || '—'}</small></td></tr>` : '')).join('')
+    + `<tr><td><b>合计</b></td><td><b>${cfWan(hd.bal)}</b></td><td><b>${cfWan(hd.sales + hd.inner)}</b></td><td><b>${cfWan(hd.due)}</b></td><td><b>${cfWan(hd.left)}</b></td></tr></table>`
+    + `<div class="note">点公司看明细。HCL 替各公司付房租，各公司再转回 HCL（算在「社内调拨」）。<a onclick="go('cash')">看每个账户余额 ›</a>　<a onclick="go('pay')">看每一笔要付的 ›</a></div></div>`;
+  // ②③ 要 CFO 确认的
+  const xs = rows.filter(x => x && x.k === 'cfx'), op = xs.filter(x => !sg[x.id]), dn = xs.filter(x => sg[x.id]);
+  const fkr = rows.filter(x => x && x.k === 'fki' && x.lv === 'r' && !sg[x.id]);
+  h += `<div class="kp" style="grid-template-columns:repeat(3,1fr)"><div class="${op.some(x => x.kind === 'acct') ? 'r' : ''}"><b>${op.filter(x => x.kind === 'acct').length}</b><small>改账号</small></div><div><b>${op.filter(x => x.kind !== 'acct').length}</b><small>新收款方・没人批</small></div><div class="${fkr.length ? 'r' : ''}" onclick="go('fk')" style="cursor:pointer"><b>${fkr.length}</b><small>付款闭环 🔴 未处理 ›</small></div></div>`;
+  if (xs.length) {
+    h += `<div class="card"><div class="note" style="margin-top:0">签名用的名字</div><input id="cfw" value="${esc(LS.get('acWho', '') || (AC && AC.owner ? '股东' : ''))}" placeholder="你的名字" style="margin-top:4px"></div>`;
+    const card = x => {
+      const s = sg[x.id], i = xs.indexOf(x), red = x.lv === 'r';
+      return `<div class="it ${s ? 'sg' : (red ? 'cr' : '')}"><div class="nm">${s ? '✅' : (red ? '🔴' : '🟡')} ${esc(x.co)} · ${esc(x.t)}</div><div class="why">${esc(x.why)}${x.d ? '　<small>' + esc(x.d) + '</small>' : ''}</div><div class="fix">👉 ${esc(x.fix)}</div>`
+        + (s ? `<div class="sgd">✅ ${esc(s[0])}　${esc(String(s[1] || '').slice(5, 16))}${s[2] ? '：' + esc(s[2]) : ''}<a onclick="cfDo(${i},1)">撤销</a></div>`
+          : `<div class="ptsg"><select id="cfr_${i}"><option value="">选原因…</option>${CF_WHY.map(w => `<option>${w}</option>`).join('')}</select><input id="cfh_${i}" placeholder="说明（打给谁、对方怎么说）"><button onclick="cfDo(${i})">✅ 已确认</button></div>`)
+        + (ptMsg[x.id] || '') + '</div>';
+    };
+    const g1 = op.filter(x => x.kind === 'acct'), g2 = op.filter(x => x.kind === 'newp'), g3 = op.filter(x => x.kind === 'noappr');
+    if (g1.length) h += '<div class="grp">🔴 ② 改账号（CFO 亲自打电话确认后再付）</div>' + g1.map(card).join('');
+    if (g2.length) h += '<div class="grp">🟡 ② 新增收款方</div>' + g2.map(card).join('');
+    if (g3.length) h += '<div class="grp">🟡 ③ 超过上限、没写谁批的</div>' + g3.map(card).join('');
+    if (dn.length) h += '<div class="grp">已确认</div>' + dn.map(card).join('');
+  } else h += '<div class="card"><div class="ok" style="margin:0">✓ 没有改账号、新收款方、没人批的</div></div>';
+  h += `<button class="btn sub" onclick="loadPt(1)">🔄 重新读取</button>`;
+  return h;
+}
+function renderCash() {
+  let h = cfHead(`<div class="card"><div class="ct">资金余额</div><div class="note">各公司每个银行账户的余额＝11 家流水最新那页（期初＋收−支），和这个月进了多少、出了多少。流水记到哪天，余额就是哪天的。现金看金库，不在这里。</div></div>`);
+  if (!PT) return h;
+  const rows = PT.rows || [], cs = rows.filter(x => x && x.k === 'cfc'), bs = rows.filter(x => x && x.k === 'cfb');
+  if (!cs.length) return h + '<div class="card"><div class="note">还没有生成（电脑每天 10:50・20:20 生成）</div></div>';
+  h += cs.map(c => { const b = bs.filter(x => x.co === c.co).sort((a, b) => b.bal - a.bal);
+    return `<div class="card"><div class="ct">${esc(c.co)}　<span style="float:right">${cfWan(c.bal)}</span></div><table class="ptm"><tr><th>账户</th><th>余额</th><th>本月进</th><th>本月出</th></tr>`
+      + b.map(x => `<tr><td>${esc(x.acct)}<small>截至 ${cfMd(x.d) || '—'}${x.ym ? '（' + Number(x.ym.slice(3)) + '月页）' : ''}</small></td><td><b style="color:${x.bal < 0 ? 'var(--bad)' : 'inherit'}">${cfYen(x.bal)}</b></td><td>${cfYen(x.inc)}</td><td>${cfYen(x.out)}</td></tr>`).join('') + '</table></div>'; }).join('');
+  return h + `<button class="btn sub" onclick="loadPt(1)">🔄 重新读取</button>`;
+}
+function renderPay() {
+  let h = cfHead(`<div class="card"><div class="ct">要付的钱（未来 4 周）</div><div class="note">「已申请」＝白名单已经申请、还没付出；「预计」＝每月都付的，按平常付款日・平常金额估（含 T/H/R/G、リクエ、社保、信用卡等<b>自动扣款</b>）。7 天内的标黄。</div></div>`);
+  if (!PT) return h;
+  const rows = PT.rows || [], hd = rows.find(x => x && x.k === 'cfh'), ps = rows.filter(x => x && x.k === 'cfp');
+  if (!hd) return h + '<div class="card"><div class="note">还没有生成</div></div>';
+  const cos = [...new Set(rows.filter(x => x && x.k === 'cfc').map(x => x.co))];
+  h += `<div class="tabs" style="position:static;margin:0 0 6px;padding:0"><button class="${!payCo ? 'on' : ''}" onclick="payPick('')">全部</button>${cos.map(c => `<button class="${payCo === c ? 'on' : ''}" onclick="payPick(${jq(c)})">${esc(c)}</button>`).join('')}</div>`;
+  const list = ps.filter(p => !payCo || p.co === payCo), wk = new Date(Date.parse(hd.today) + 7 * 864e5).toISOString().slice(0, 10);
+  const byW = {}; list.forEach(p => { const k = p.d <= wk ? '7 天内' : p.d.slice(0, 7) === hd.today.slice(0, 7) ? '本月' : '下月'; (byW[k] = byW[k] || []).push(p); });
+  h += `<div class="kp" style="grid-template-columns:repeat(2,1fr)"><div><b>${cfWan(list.reduce((a, p) => a + p.amt, 0))}</b><small>${list.length} 笔合计</small></div><div><b>${cfWan(list.filter(p => p.d <= wk).reduce((a, p) => a + p.amt, 0))}</b><small>7 天内</small></div></div>`;
+  ['7 天内', '本月', '下月'].forEach(k => { const L = byW[k]; if (!L) return;
+    h += `<div class="grp">${k}　${cfWan(L.reduce((a, p) => a + p.amt, 0))}</div><div class="card"><table class="ptm"><tr><th>日期</th><th>付给</th><th>金额</th></tr>`
+      + L.map(p => `<tr style="${k === '7 天内' ? 'background:var(--soft)' : ''}"><td>${cfMd(p.d)}<small>${esc(p.co)}</small></td><td>${esc(p.name)}<small>${esc(p.way)}・${esc(p.src)}</small></td><td><b>${cfYen(p.amt)}</b></td></tr>`).join('') + '</table></div>'; });
+  return h + `<button class="btn sub" onclick="loadPt(1)">🔄 重新读取</button>`;
 }
 
 // ===== 11/19 💴 取消料（用户：「那钱有没有回来要在会计部显示，会计部根据这个信息来跟进客人是否汇款。这个数据重要…这个是我们讨回来的钱」）=====
