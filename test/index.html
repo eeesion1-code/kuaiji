@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <base href="../">
-<meta name="test-base" content="8ea59cc098e3">
+<meta name="test-base" content="f20da2c7554e">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>会计部</title>
@@ -112,7 +112,7 @@ var imgTxt = s => esc(s).replace(/\[图片:([A-Za-z0-9_-]{20,80})\]/g, (_, id) =
 // 11/18 用户：「单独的会计部键这个 APP 也做出来，因为给会计部看，然后让他们说有什么想更新的」。
 // 数据接口和「空桌一览」同一个后台（Apps Script）；会计部密码（或老板密码）才看得到。只有登记过的手机能用（手机编号 dv）。
 const API = 'https://script.google.com/macros/s/AKfycbxDX1OB8iAKYYpfBlncpfov66qsDdWfq6wjs2xNGydXDbkkUPf7NsOwwmd_PG2Dbpe0/exec';
-const APPV = 'kuaiji-v47';   // 11/27 用户「未存现金下架，只要放在本地电脑里」→ TABS 去掉 wc（代码留着）
+const APPV = 'kuaiji-v52';   // 11/27 用户「未存现金下架，只要放在本地电脑里」→ TABS 去掉 wc（代码留着）
 // 11/19 自检：提需求「测试版 → 老板确认 → 正式版」流程跑通（这一行就是自检时上线的改动）
 const TEST = /\/test\//.test(location.pathname);
 const IN_KZ = /\/kongzhuo\//.test(location.pathname);   // 11/19 用户：「会计部跟运营部一样，不是 2 个网页」→ 空桌一览「🧾 会计」打开的是这份网页的副本 kongzhuo/kj.html（内容完全一样）   // 11/19 测试版（kuaiji/test/）：Claude 按需求改好先放这里，老板确认后才换成正式版   // 版本号：和 sw.js 的 V 一起改
@@ -138,7 +138,7 @@ const PVAC = IN_KZ && LS.get('asRole', '') === 'ac';
 function exitPreview() { ['asRole', 'asStaff', 'last', 'acrq'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); location.href = './'; }
 const api = q => fetch(API + '?fmt=json' + q + '&k=' + encodeURIComponent(K) + '&dv=' + DV + '&ua=' + encodeURIComponent(DVUA) + (PVAC ? '&as=ac' : ''), { cache: 'no-store' }).then(r => r.json());
 
-const TABS = [['sx', '📋 事项汇报'], ['cfo', '👔 CFO 每周确认'], ['ns', '💴 取消料'], ['cy', '🔎 当月预估表异常'], ['nh', '📷 纳品书异常'], ['pt', '🎫 积分对账'], ['bb', '🎁 BB 费用'], ['gz', '💰 工资・社内对账'], ['lab', '👷 人工'], ['fk', '💸 付款闭环'], ['bk', '🏦 会计入力银行数校对'], ['msg', '💡 提需求'], ['cash', '资金余额'], ['pay', '要付的钱'], ['pl', '月度损益']];   // 11/19 用户：「没有提需求这个键」——第 5 个在手机上被挤到右边看不见 → 放第 2 个，标签换行全部看得到
+const TABS = [['sx', '📋 事项汇报'], ['cfo', '👔 CFO 每周确认'], ['ns', '💴 取消料'], ['cy', '🔎 当月预估表异常'], ['nh', '📷 纳品书异常'], ['pt', '🎫 积分对账'], ['ppy', '💳 PayPay 核对'], ['bb', '🎁 BB 费用'], ['gz', '💰 工资・社内对账'], ['lab', '👷 人工'], ['fk', '💸 付款闭环'], ['bk', '🏦 会计入力银行数校对'], ['msg', '💡 提需求'], ['cash', '资金余额'], ['pay', '要付的钱'], ['pl', '月度损益']];   // 11/19 用户：「没有提需求这个键」——第 5 个在手机上被挤到右边看不见 → 放第 2 个，标签换行全部看得到
 const INFO = {
   cash: ['各公司银行・现金余额，这个月进了多少、出了多少。', 'Google Drive「11家流水」整理出来的现金流（残高）表。'],
   pay: ['请求书・信用卡要付的钱：哪天付、付多少，快到期的标出来。', '公司档案里的请求书、信用卡明细。'],
@@ -178,7 +178,7 @@ async function load() {
   if (tab === 'ns') loadNs();
   if (tab === 'cy') loadCy();
   if (tab === 'nh') loadNh();
-  if (tab === 'pt' || tab === 'bb' || tab === 'gz' || tab === 'wc' || tab === 'bk' || tab === 'fk' || tab === 'cfo' || tab === 'cash' || tab === 'pay') loadPt();
+  if (tab === 'pt' || tab === 'ppy' || tab === 'bb' || tab === 'gz' || tab === 'wc' || tab === 'bk' || tab === 'fk' || tab === 'cfo' || tab === 'cash' || tab === 'pay') loadPt();
 }
 // 11/28 用户：「这一块人工（空桌一览・集团总营业额的「人工」），也要显示到会计部 APP 按键这」「营业额不能看」「是复制过去，不是搬过去」
 //   → 框架打开空桌一览同一页的会计部模式（?ac=1：只有人工，营业额金额不显示）；后台 what=labsales（会计部密码）
@@ -189,7 +189,7 @@ function labShow() {
   if (tab === 'lab' && !w.firstChild) w.innerHTML = `<iframe src="https://eeesion1-code.github.io/kongzhuo/?ac=1" title="人工" style="width:100%;height:calc(100vh - 150px);min-height:560px;border:1px solid var(--line);border-radius:12px;background:var(--card)"></iframe>`;
   w.style.display = tab === 'lab' ? 'block' : 'none';
 }
-function go(t) { tab = t; LS.set('acTab', t); sendMsg = ''; render(); window.scrollTo(0, 0); if (t === 'sx') loadSx(); if (t === 'msg') loadRq(); if (t === 'ns') loadNs(); if (t === 'cy') loadCy(); if (t === 'nh') loadNh(); if (t === 'pt' || t === 'bb' || t === 'gz' || t === 'wc' || t === 'bk' || t === 'fk' || t === 'cfo' || t === 'cash' || t === 'pay') loadPt(); }
+function go(t) { tab = t; LS.set('acTab', t); sendMsg = ''; render(); window.scrollTo(0, 0); if (t === 'sx') loadSx(); if (t === 'msg') loadRq(); if (t === 'ns') loadNs(); if (t === 'cy') loadCy(); if (t === 'nh') loadNh(); if (t === 'pt' || t === 'ppy' || t === 'bb' || t === 'gz' || t === 'wc' || t === 'bk' || t === 'fk' || t === 'cfo' || t === 'cash' || t === 'pay') loadPt(); }
 function ask(t) { const nm = TABS.find(x => x[0] === t)[1]; draft = `【${nm}】`; go('msg'); setTimeout(() => { const e = $('mv'); if (e) { e.focus(); e.setSelectionRange(e.value.length, e.value.length); } }, 50); }
 function render() {
   $('keybox').style.display = 'none'; $('main').style.display = 'block';
@@ -202,6 +202,7 @@ function render() {
   else if (tab === 'cy') h += renderCy();
   else if (tab === 'nh') h += renderNh();
   else if (tab === 'pt') h += renderPt();
+  else if (tab === 'ppy') h += renderPy();
   else if (tab === 'bb') h += renderBb();
   else if (tab === 'gz') h += renderGz();
   else if (tab === 'lab') h += renderLab();
@@ -836,7 +837,7 @@ async function loadPt(force) {
     if (d && d.rows) { PT = d; ptErr = ''; LS.set('acpt', JSON.stringify(d)); }
     else ptErr = d && d.error === 'device' ? '这台手机没登记' : '读不到（' + ((d && d.error) || '') + '）';
   } catch (e) { ptErr = '读不到（' + e.message + '）'; }
-  ptBusy = false; if (tab === 'pt' || tab === 'bb' || tab === 'gz' || tab === 'wc' || tab === 'bk' || tab === 'fk' || tab === 'cfo' || tab === 'cash' || tab === 'pay') render();
+  ptBusy = false; if (tab === 'pt' || tab === 'ppy' || tab === 'bb' || tab === 'gz' || tab === 'wc' || tab === 'bk' || tab === 'fk' || tab === 'cfo' || tab === 'cash' || tab === 'pay') render();
 }
 let ptP = LS.get('ptP', 'm0'), ptFrom = LS.get('ptFrom', ''), ptTo = LS.get('ptTo', '');
 function ptSetP(k) { ptP = k; LS.set('ptP', k); ptStore = ''; render(); }
@@ -938,7 +939,7 @@ function bbPickM(m) { bbM = m; LS.set('acbbm', m); bbStore = ''; render(); }
 function bbPick(s) { bbStore = bbStore === s ? '' : s; render(); const e = $('bbdet'); if (e && bbStore) e.scrollIntoView(); }
 function renderBb() {
   const n = v => (Number(v) || 0).toLocaleString('ja-JP');
-  let h = `<div class="card"><div class="ct">🎁 BB 费用（口コミ招待）</div><div class="note"><b>BB 人数</b>＝KA 云端「N月投稿｜Instagram预约管理」的「INS报酬_自动」表，一行一个写手（来店日已过的）：<i class="sq g"></i>绿底＝已付款、<i class="sq w"></i>白底＝未付、<i class="sq r"></i>红底＝免费。没有投稿表的月份才用レストランボード 预约备注（口コミ投稿・レビュアー 等）。<br><b>费用</b>＝表里的报酬（空白按 3,000 円，免费 0）＋另一家 BB「<b>山口レビュアー</b>」（每店 件数×7,000／10,000 円，按表上约好的件数）；<b>免单</b>＝收银台的 レビュアー割引・口コミ割引 等，加上整单打成 0 円的单（那天有 BB 预约的，原价＝点的菜合计）。<br><b>成本</b>＝免单是菜单原价，实际花掉的＝免单 × <b>食材酒水 23.5%</b> ＋ 免单 × <b>那家店当月人件%</b>（KA 当月成本预估的人件费÷营业额，营业额变了就跟着变）；<b>BB＋成本</b>＝费用＋食材酒水＋人工。电脑每天 <b>13:30</b> 更新。</div></div>`;
+  let h = `<div class="card"><div class="ct">🎁 BB 费用（口コミ招待）</div><div class="note"><b>BB 人数</b>＝KA 云端「N月投稿｜Instagram预约管理」的「INS报酬_自动」表，一行一个写手（来店日已过的）：<i class="sq g"></i>绿底＝已付款、<i class="sq w"></i>白底＝未付、<i class="sq r"></i>红底＝免费。没有投稿表的月份才用レストランボード 预约备注（口コミ投稿・レビュアー 等）。<br><b>费用</b>＝表里的报酬（空白按 3,000 円，免费 0）＋另一家 BB「<b>山口レビュアー</b>」（每店 件数×7,000／10,000 円，按表上约好的件数）＋<b>月固定</b>（12 月起 10 家店每店每月 57,000 円含税）；<b>免单</b>＝收银台的 レビュアー割引・口コミ割引 等，加上整单打成 0 円的单（那天有 BB 预约的，原价＝点的菜合计）。<br><b>成本</b>＝免单是菜单原价，实际花掉的＝免单 × <b>食材酒水 23.5%</b> ＋ 免单 × <b>那家店当月人件%</b>（KA 当月成本预估的人件费÷营业额，营业额变了就跟着变）；<b>BB＋成本</b>＝费用＋食材酒水＋人工。电脑每天 <b>13:30</b> 更新。</div></div>`;
   if (!PT) return h + `<div class="card"><div class="note">${ptBusy ? '读取中…' : esc(ptErr || '还没有数据')}</div></div>`;
   if (ptErr) h += `<div class="miss">${esc(ptErr)}（显示的是上次读到的）</div>`;
   const rows = PT.rows || [], hd = rows.find(x => x && x.k === 'bbh');
@@ -951,20 +952,22 @@ function renderBb() {
   h += `<div class="kp" style="grid-template-columns:repeat(4,1fr)"><div><b>${n(T.n)}</b><small>${T.tg ? `BB 人<br><i class="sq g"></i>${n(T.pd)} <i class="sq w"></i>${n(T.up)} <i class="sq r"></i>${n(T.fr)}` : `BB 人（${n(T.g)} 组）`}</small></div><div><b>${n(Math.round(T.fee / 10000))}</b><small>费用 万円</small></div><div><b>${n(Math.round(T.amt / 10000))}</b><small>免单 万円</small></div><div class="r"><b>${n(Math.round((T.fee + T.amt) / 10000))}</b><small>合计 万円</small></div></div>`;
   // 11/26 用户：「BB的这个是另外一个BB数据，读取并把成本加入到会计BB里面」→ 山口レビュアー 的报酬已加进费用（这里单独写出来）
   if (T.yq) h += `<div class="note" style="margin:0 2px 6px">费用里含 <b>山口レビュアー ${n(T.yq)} 円</b>（${n(T.yqn)} 件，完成 ${n(T.yqd)} 件）</div>`;
+  // 12/8 用户：这 10 家店每店每月 57,000 円（含税）显示到 BB 费用
+  if (T.fx) h += `<div class="note" style="margin:0 2px 6px">费用里含 <b>月固定 BB ${n(T.fx)} 円</b>（${n(T.fxn)} 家×${n(hd.fxfee || 57000)} 円，含税）</div>`;
   const hasC = hd.food != null && T.fd != null, lb = (hd.lab || {})[bbM];
   if (hasC) h += `<div class="kp" style="grid-template-columns:repeat(3,1fr)"><div><b>${n(Math.round(T.fd / 10000))}</b><small>食材酒水 ${Math.round(hd.food * 1000) / 10}% 万円</small></div><div><b>${n(Math.round(T.lc / 10000))}</b><small>人工 万円<br>（各店人件% 平均 ${T.amt ? (T.lc / T.amt * 100).toFixed(1) : 0}%）</small></div><div class="r"><b>${n(Math.round(T.tc / 10000))}</b><small>BB＋成本合计 万円</small></div></div>`
     + (lb ? '' : `<div class="miss">人工成本没算出来：${esc(hd.lerr || 'KA 当月成本预估没有这个月')}</div>`);
   h += `<div class="card"><div class="ct">🧠 负责人分析</div><ul class="an">${((hd.sum || {})[bbM] || []).map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`;
   h += `<div class="card"><div class="ct">各店（点店名看明细）</div><table class="ptm bbt"><tr><th>店</th><th>BB</th><th>费用</th><th>免单</th>${hasC ? '<th>食酒＋人工</th><th>BB＋成本</th>' : '<th>合计</th>'}</tr>`
-    + sts.map(s => `<tr class="${bbStore === s.st ? 'on' : ''}" onclick="bbPick(${jq(s.st)})"><td>${esc(s.st)}</td><td><b>${n(s.n)}</b><small>${s.tg ? '未付 ' + n(s.up) : n(s.g) + ' 组'}</small></td><td>${n(s.fee)}${s.yq ? '<small>含山口 ' + n(s.yq) + '</small>' : ''}</td><td>${n(s.amt)}<small>${n(s.c)} 张</small></td>`
+    + sts.map(s => `<tr class="${bbStore === s.st ? 'on' : ''}" onclick="bbPick(${jq(s.st)})"><td>${esc(s.st)}</td><td><b>${n(s.n)}</b><small>${s.tg ? '未付 ' + n(s.up) : n(s.g) + ' 组'}</small></td><td>${n(s.fee)}${s.yq ? '<small>含山口 ' + n(s.yq) + '</small>' : ''}${s.fx ? '<small>含月固定 ' + n(s.fx) + '</small>' : ''}</td><td>${n(s.amt)}<small>${n(s.c)} 张</small></td>`
       + (hasC ? `<td>${n(s.fd + s.lc)}<small>人件${((s.lr || 0) * 100).toFixed(1)}%${s.lx ? '平均' : ''}</small></td><td><b>${n(s.tc)}</b></td>` : `<td><b>${n(s.fee + s.amt)}</b></td>`) + `</tr>`).join('')
-    + `<tr><td><b>合计</b></td><td><b>${n(T.n)}</b><small>${T.tg ? '未付 ' + n(T.up) : n(T.g) + ' 组'}</small></td><td><b>${n(T.fee)}</b>${T.yq ? '<small>含山口 ' + n(T.yq) + '</small>' : ''}</td><td><b>${n(T.amt)}</b><small>${n(T.c)} 张</small></td>`
+    + `<tr><td><b>合计</b></td><td><b>${n(T.n)}</b><small>${T.tg ? '未付 ' + n(T.up) : n(T.g) + ' 组'}</small></td><td><b>${n(T.fee)}</b>${T.yq ? '<small>含山口 ' + n(T.yq) + '</small>' : ''}${T.fx ? '<small>含月固定 ' + n(T.fx) + '</small>' : ''}</td><td><b>${n(T.amt)}</b><small>${n(T.c)} 张</small></td>`
     + (hasC ? `<td><b>${n(T.fd + T.lc)}</b></td><td><b>${n(T.tc)}</b></td>` : `<td><b>${n(T.fee + T.amt)}</b></td>`) + `</tr></table></div>`;
   h += '<div id="bbdet"></div>';
   const s = sts.find(x => x.st === bbStore);
   if (s) {
     const days = [...new Set([...(s.rv || []).map(x => x[0]), ...(s.od || []).map(x => x[0])])].sort((a, b) => a - b), bad = new Set(s.bad || []), mo = Number(bbM.slice(5));
-    h += `<div class="card"><div class="ct">${esc(s.st)} ${mo}月 明细 <a onclick="bbPick(${jq(s.st)})" style="float:right;font-size:13px;color:var(--brand);cursor:pointer;font-weight:400">收起</a></div><div class="note" style="margin-top:0">${hasC ? `费用 ${n(s.fee)}＋食材酒水 ${n(s.fd)}（免单×${Math.round(hd.food * 1000) / 10}%）＋人工 ${n(s.lc)}（免单×人件 ${((s.lr || 0) * 100).toFixed(1)}%${s.lx ? '，KA 没填用平均' : ''}）＝<b>BB＋成本 ${n(s.tc)} 円</b>。<br>` : ''}${s.yqx ? `费用里含山口レビュアー ${n(s.yq)} 円：7,000 円×${n(s.yqx[0])} 件＋10,000 円×${n(s.yqx[1])} 件（完成 ${n(s.yqx[2])} 件）。<br>` : ''}每天：上面是 ${s.tg ? '投稿表的 BB（付款状态・时间・报酬・店名・投稿状态）' : 'BB 预约（时间・人数・状态・来源）'}，下面是免单的单（单号・金额・怎么免的）。<b>△</b>＝那天 BB 组数和免单单数不一样（店里没按レビュアー割引、或预约没写口コミ，参考用）。</div>`;
+    h += `<div class="card"><div class="ct">${esc(s.st)} ${mo}月 明细 <a onclick="bbPick(${jq(s.st)})" style="float:right;font-size:13px;color:var(--brand);cursor:pointer;font-weight:400">收起</a></div><div class="note" style="margin-top:0">${hasC ? `费用 ${n(s.fee)}＋食材酒水 ${n(s.fd)}（免单×${Math.round(hd.food * 1000) / 10}%）＋人工 ${n(s.lc)}（免单×人件 ${((s.lr || 0) * 100).toFixed(1)}%${s.lx ? '，KA 没填用平均' : ''}）＝<b>BB＋成本 ${n(s.tc)} 円</b>。<br>` : ''}${s.yqx ? `费用里含山口レビュアー ${n(s.yq)} 円：7,000 円×${n(s.yqx[0])} 件＋10,000 円×${n(s.yqx[1])} 件（完成 ${n(s.yqx[2])} 件）。<br>` : ''}${s.fx ? `费用里含月固定 BB ${n(s.fx)} 円（每月固定，含税）。<br>` : ''}每天：上面是 ${s.tg ? '投稿表的 BB（付款状态・时间・报酬・店名・投稿状态）' : 'BB 预约（时间・人数・状态・来源）'}，下面是免单的单（单号・金额・怎么免的）。<b>△</b>＝那天 BB 组数和免单单数不一样（店里没按レビュアー割引、或预约没写口コミ，参考用）。</div>`;
     days.forEach(d => {
       const R = (s.rv || []).filter(x => x[0] === d), O = (s.od || []).filter(x => x[0] === d);
       h += `<div class="row"><b>${d ? mo + '/' + d : '上个月来店'}</b>${bad.has(d) ? ' <span class="pill p2">△ BB ' + R.length + (s.tg ? ' 人' : ' 组') + '・免单 ' + O.length + ' 张</span>' : ''}`
@@ -1140,6 +1143,77 @@ function renderWc() {
   if (fo.length) h += '<div class="grp">要处理（存了钱・改好日报，第二天自动消失）</div>' + fo.map(card).join('');
   else if (all.length) h += '<div class="card"><div class="ok" style="margin:0">✓ 全部处理完了</div></div>';
   if (fd.length) h += `<div class="grp"><a onclick="wcTog()" style="color:var(--brand);cursor:pointer">✅ 已签名 ${fd.length} 条（${wcShowDone ? '收起' : '展开'}）</a></div>` + (wcShowDone ? fd.map(card).join('') : '');
+  h += `<button class="btn sub" onclick="loadPt(1)">🔄 重新读取</button>`;
+  return h;
+}
+
+// ===== 12/08 💳 PayPay 核对（K10，会计部员工在对话 K8・K9 定的，照员工样表「PayPay后台与各店月报核对」5 块）=====
+// 电脑 会计部\PayPay核对\PayPay核对.py 每天 14:00：PayPay 后台每店每天交易合计 × 各店月报 PAYPAY 栏（本月 1 号〜昨天），
+// 写进「积分对账」同一张表（行 k＝ppyh 总头・ppys 每店・ppyb 后台店铺），读 what=pt（不用改后台）。金额只在后台表，网页里没有。
+// 规则：差额＝后台−月报，只算两边都有数的日子；月报空白＝没填（不当 0）；相邻 2〜3 天差额相加＝0 → 跨日互抵（显示，不算真差额）；新橋1・赤羽 待确认。
+let pySub = LS.get('pySub', 's'), pySt = LS.get('pySt', '');
+function pyGo(k) { pySub = k; LS.set('pySub', k); render(); window.scrollTo(0, 0); }
+function pyPick(s) { pySt = s; LS.set('pySt', s); pySub = 'd'; LS.set('pySub', 'd'); render(); window.scrollTo(0, 0); }
+function pySel() { pySt = ($('pysel') || {}).value || ''; LS.set('pySt', pySt); render(); }
+const PY_C = { '有差额': 'p3', '月报没填': 'p2', '跨日互抵': 'p2', '月报读不到': 'p3', '后台没读到': 'p3', '待确认': 'p0', '没对应后台': 'p0', '逐日一致': 'p1' };
+function renderPy() {
+  const n = v => v == null ? '—' : (Number(v) || 0).toLocaleString('ja-JP');
+  let h = `<div class="card"><div class="ct">💳 PayPay 核对</div><div class="note">PayPay 后台每天每店交易合计 × 各店月报 PAYPAY 栏。<b>电脑每天 14:00 更新，比本月 1 号〜昨天。</b><br>差额＝后台−月报，只算两边都有数的日子；月报<b>空白＝没填</b>（不当 0）；相邻 2〜3 天差额加起来＝0 的标「跨日互抵」（显示，不算真差额）；新橋1・赤羽 后台对应<b>待确认</b>，不算差额。</div></div>`;
+  if (!PT) return h + `<div class="card"><div class="note">${ptBusy ? '读取中…' : esc(ptErr || '还没有数据')}</div></div>`;
+  if (ptErr) h += `<div class="miss">${esc(ptErr)}（显示的是上次读到的）</div>`;
+  const rows = PT.rows || [], hd = rows.find(x => x && x.k === 'ppyh');
+  if (!hd) return h + '<div class="card"><div class="note">还没有生成（电脑每天 14:00 生成）</div></div>';
+  const sts = rows.filter(x => x && x.k === 'ppys'), bks = rows.filter(x => x && x.k === 'ppyb');
+  const mo = Number(String(hd.m).slice(5)), d0 = Number(String(hd.from).slice(8)), dl = i => `${mo}/${d0 + i}`;
+  h += `<div class="note" style="margin:2px 2px 6px">比 ${esc(String(hd.from).slice(5))}〜${esc(String(hd.to).slice(5))}・最后更新 ${esc(hd.at || '')}・月报读「${esc(hd.tab || '')}」页</div>`;
+  if (!hd.ok) h += `<div class="miss">⚠ 有 PayPay 账号这次没读成：${esc(Object.entries(hd.acc || {}).filter(([k, v]) => !String(v).startsWith('ok')).map(([k, v]) => k + ' ' + v).join('；'))}</div>`;
+  const cnt = k => sts.filter(x => x.stat === k).length;
+  h += `<div class="kp" style="grid-template-columns:repeat(4,1fr)"><div class="${cnt('有差额') ? 'r' : ''}"><b>${cnt('有差额')}</b><small>有差额 店</small></div><div><b>${cnt('月报没填')}</b><small>月报没填 店</small></div><div><b>${cnt('跨日互抵')}</b><small>跨日互抵 店</small></div><div><b>${cnt('逐日一致')}</b><small>逐日一致 店</small></div></div>`;
+  h += `<div class="card"><div class="ct">🧠 负责人分析</div><ul class="an">${(hd.sum || []).map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`;
+  const SUBS = [['s', '① 店铺汇总'], ['d', '② 逐日核对'], ['x', '③ 差额明细'], ['b', '④ 后台明细'], ['r', '⑤ 月报明细']];
+  h += `<div class="tabs" style="position:static;margin:0 0 6px;padding:0">${SUBS.map(([k, t]) => `<button class="${pySub === k ? 'on' : ''}" onclick="pyGo(${jq(k)})">${t}</button>`).join('')}</div>`;
+  if (!sts.some(x => x.st === pySt)) pySt = (sts[0] || {}).st || '';
+  const pick = `<select id="pysel" onchange="pySel()" style="font-size:15px;padding:6px;border-radius:8px;margin:2px 0 6px">${sts.map(x => `<option ${x.st === pySt ? 'selected' : ''} value="${esc(x.st)}">${esc(x.st)}（${esc(x.stat)}）</option>`).join('')}</select>`;
+  const S = sts.find(x => x.st === pySt);
+  if (pySub === 's') {
+    h += `<div class="card"><div class="ct">① 店铺汇总（点店名看逐日）</div><table class="ptm gzt"><tr><th>店</th><th>后台合计</th><th>月报合计</th><th>差额</th><th>没填</th><th>状态</th></tr>`
+      + sts.map(x => `<tr onclick="pyPick(${jq(x.st)})"><td><b>${esc(x.st)}</b>${x.note ? `<small>${esc(x.note)}</small>` : ''}</td><td>${n(x.bt)}</td><td>${n(x.rt)}<small>可比 ${x.cmp} 天</small></td><td class="${x.nd ? 'bad' : ''}"><b>${x.cmp ? n(x.dt) : '—'}</b>${x.nd ? `<small>${x.nd} 天不一致</small>` : ''}${x.nx ? `<small>互抵 ${x.nx} 天</small>` : ''}</td><td>${x.nb}${x.nbb ? `<small>后台有钱 ${x.nbb}</small>` : ''}</td><td><span class="pill ${PY_C[x.stat] || 'p0'}">${esc(x.stat)}</span>${x.err ? `<small>${esc(x.err)}</small>` : ''}</td></tr>`).join('')
+      + `<tr><td><b>合计</b></td><td><b>${n(hd.bt)}</b></td><td><b>${n(hd.rt)}</b></td><td></td><td></td><td></td></tr></table><div class="note">后台合计含「待确认」以外、已对应月报的后台店铺；没对应月报的后台店铺看 ④。</div></div>`;
+  } else if (pySub === 'd') {
+    h += `<div class="card"><div class="ct">② 逐日核对</div>${pick}`;
+    if (S) {
+      const ox = new Set(S.x || []);
+      h += `<div class="note" style="margin-top:0"><span class="pill ${PY_C[S.stat] || 'p0'}">${esc(S.stat)}</span> ${S.note ? esc(S.note) : ''}${S.err ? ' ' + esc(S.err) : ''}</div><table class="ptm"><tr><th>日</th><th>后台</th><th>月报</th><th>差（后台−月报）</th></tr>`
+        + (S.r || []).map((r, i) => {
+          const b = S.b ? S.b[i] : null, df = (b != null && r != null && S.stat !== '待确认') ? b - r : null, x = ox.has(i);
+          const bg = df ? (x ? 'background:#fff7ed' : 'background:#ffedd5') : (r == null && b ? 'background:#fef9c3' : '');
+          const tag = df ? (x ? '跨日互抵' : '不一致') : (r == null ? (b ? '月报没填' : '没填（后台 0）') : (S.stat === '待确认' ? '待确认' : '一致'));
+          return `<tr style="${bg}"><td>${dl(i)}</td><td>${n(b)}</td><td>${r == null ? '<span style="color:var(--sub)">空白</span>' : n(r)}</td><td><b>${df ? (df > 0 ? '+' : '') + n(df) : (df === 0 ? '0' : '—')}</b><small>${tag}</small></td></tr>`;
+        }).join('') + `</table>`;
+    }
+    h += `</div>`;
+  } else if (pySub === 'x') {
+    const L = [];
+    sts.forEach(x => (x.r || []).forEach((r, i) => {
+      const b = x.b ? x.b[i] : null, df = (b != null && r != null && x.stat !== '待确认') ? b - r : null;
+      if (df) L.push([i, x.st, b, r, df, (x.x || []).includes(i) ? '跨日互抵（合计一致，待核对凭据）' : '不一致：核对交易时间・退款・月报登记']);
+      else if (r == null && b) L.push([i, x.st, b, null, null, '月报没填']);
+    }));
+    L.sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1]));
+    const pend = sts.filter(x => x.stat === '待确认');
+    h += `<div class="card"><div class="ct">③ 差额明细（${L.length} 条）</div><div class="note" style="margin-top:0">只列不一致和「后台有交易、月报没填」的日子；橙色＝真差额，浅橙＝跨日互抵。</div><table class="ptm"><tr><th>日・店</th><th>后台</th><th>月报</th><th>差</th></tr>`
+      + L.map(([i, st, b, r, df, why]) => `<tr onclick="pyPick(${jq(st)})" style="${df ? (why.startsWith('跨日') ? 'background:#fff7ed' : 'background:#ffedd5') : 'background:#fef9c3'}"><td>${dl(i)} <b>${esc(st)}</b></td><td>${n(b)}</td><td>${r == null ? '空白' : n(r)}</td><td><b>${df ? (df > 0 ? '+' : '') + n(df) : '—'}</b><small>${esc(why)}</small></td></tr>`).join('')
+      + `</table>${pend.length ? `<div class="note">待确认（不算差额）：${pend.map(x => esc(x.st) + ' 月报 ' + n(x.rt)).join('、')}</div>` : ''}</div>`;
+  } else if (pySub === 'b') {
+    h += `<div class="card"><div class="ct">④ 后台明细（PayPay 后台每家店，点开看每天）</div><table class="ptm gzt"><tr><th style="width:46%">后台店铺</th><th>对应月报</th><th>本月合计</th></tr>`
+      + bks.map((x, j) => `<tr onclick="var e=document.getElementById('pyb${j}');e.style.display=e.style.display?'':'none'"><td><b>${esc(x.n)}</b><small>${esc(x.b)}・${esc(x.acc)}・${esc(String(x.id).replace(/(\d{6})(?=\d)/g, '$1 '))}</small></td><td>${x.st ? esc(x.st) : '<span style="color:var(--sub)">暂无月报对应</span>'}</td><td><b>${n((x.v || []).reduce((a, b) => a + b, 0))}</b>${x.rf ? `<small>已扣退款 ${n(x.rf.reduce((a, b) => a + b, 0))}</small>` : ''}</td></tr><tr id="pyb${j}" style="display:none"><td colspan="3"><small>${(x.v || []).map((v, i) => dl(i) + ' ' + n(v)).join('　')}</small></td></tr>`).join('')
+      + `</table><div class="note">金额＝后台每天交易合计−退款（和「取引」页当天合计一样）。同一店铺编号在几个账号都看得到的只算一次。</div></div>`;
+  } else if (pySub === 'r') {
+    h += `<div class="card"><div class="ct">⑤ 月报明细（各店月报 PAYPAY 栏原样）</div>${pick}`;
+    if (S) h += `<div class="note" style="margin-top:0">位置：${esc(S.pos || '—')}${S.err ? `　<b style="color:var(--bad)">${esc(S.err)}</b>` : ''}</div><table class="ptm"><tr><th>日</th><th>PAYPAY 金额</th><th>原值</th></tr>`
+      + (S.r || []).map((r, i) => `<tr style="${r == null ? 'background:#fef9c3' : ''}"><td>${dl(i)}</td><td>${r == null ? '' : n(r)}</td><td>${r == null ? '空白' : '数值'}</td></tr>`).join('') + `</table>`;
+    h += `</div>`;
+  }
   h += `<button class="btn sub" onclick="loadPt(1)">🔄 重新读取</button>`;
   return h;
 }
