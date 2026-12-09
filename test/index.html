@@ -254,20 +254,20 @@ function edData() {
   let last = today; while (edDow(last) === 0 || edDow(last) === 6) last = edAdd(last, -1);
   const days = []; for (let c = last; days.length < 10; c = edAdd(c, -1)) if (edDow(c) !== 0 && edDow(c) !== 6) days.push(c);
   const G = {}, old = { n: 0 }, miss = [];   // G[查的日子][页] = {n, done, open:[文字]}
-  const add = (k, d, signed, t) => {
+  const add = (k, d, signed, t, lv) => {
     if (!d) return; const c = edDue(d);
     if (c < days[days.length - 1]) { if (!signed) { old.n++; old[k] = (old[k] || 0) + 1; } return; }
     if (c > days[0]) return;
-    const g = (G[c] = G[c] || {}), a = (g[k] = g[k] || { n: 0, done: 0, open: [] });
-    a.n++; if (signed) a.done++; else a.open.push(`${edMD(d)} ${t}`);
+    const g = (G[c] = G[c] || {}), a = (g[k] = g[k] || { n: 0, done: 0, r: 0, rd: 0, open: [] });
+    a.n++; if (lv === 'r') a.r++; if (signed) { a.done++; if (lv === 'r') a.rd++; } else a.open.push(`${lv === 'r' ? '🔴' : '🟡'} ${edMD(d)} ${t}`);
   };
-  if (NH) { const sg = NH.sg || {}; (NH.is || []).forEach(x => add('nh', tdDay(x.d), sg[x.id], `${String(x.store || '').replace(/^_/, '')} ${x.kind}：${x.title || ''}`)); } else miss.push('纳品书异常');
+  if (NH) { const sg = NH.sg || {}; (NH.is || []).forEach(x => add('nh', tdDay(x.d), sg[x.id], `${String(x.store || '').replace(/^_/, '')} ${x.kind}：${x.title || ''}`, x.lv)); } else miss.push('纳品书异常');
   const O = [];   // 不是每天出的
   if (PT) {
     const sg = PT.sg || {}; let gz = 0, bk = 0;
     (PT.rows || []).forEach(x => {
       if (!x) return;
-      if (x.k === 'it') add('pt', tdDay(x.d), sg[x.id], `${x.st || ''} ${x.t || ''}`);
+      if (x.k === 'it') add('pt', tdDay(x.d), sg[x.id], `${x.st || ''} ${x.t || ''}`, x.lv);
       else if (x.k === 'gzi' && !sg[x.id]) gz++;
       else if (x.k === 'bki' && !sg[x.id]) bk++;
     });
@@ -277,16 +277,18 @@ function edData() {
   if (NS) { const n = nsRows().filter(o => NS_PAY.includes(o['联系・结果']) && (!o['到账・金额'] || NS_AGAIN(o))).length; if (n) O.push(['ns', '💴 取消料（等回款确认）', n]); } else miss.push('取消料');
   return { today, days, G, old, O, miss };
 }
-function edCell(a, isToday) {
-  if (!a || !a.n) return { s: '—', c: '#9ca3af' };
-  const ok = a.done === a.n;
-  return { s: `${a.done}/${a.n}${ok ? ' ✅' : isToday ? '' : ' ❌'}`, c: ok ? '#16a34a' : isToday ? '#d97706' : a.done ? '#ea580c' : 'var(--bad)' };
+function edCell(a, isToday) {   // 🔴 要处理的全签了＝✅；🟡 只写数字
+  if (!a || !a.n) return { s: '—', y: '', c: '#9ca3af' };
+  const y = a.n - a.r, yd = a.done - a.rd, ys = y ? `🟡${yd}/${y}` : '';
+  if (!a.r) return { s: '🔴0', y: ys, c: '#16a34a' };
+  const ok = a.rd === a.r;
+  return { s: `🔴${a.rd}/${a.r}${ok ? ' ✅' : isToday ? '' : ' ❌'}`, y: ys, c: ok ? '#16a34a' : isToday ? '#d97706' : a.rd ? '#ea580c' : 'var(--bad)' };
 }
 function edText(D) {
-  const L = [`【会计部 每日异常 ${edLbl(D.today)}】负责：${ED_WHO}`, '（签了名＝处理了；周一查上周五・六・日）'];
+  const L = [`【会计部 每日异常 ${edLbl(D.today)}】负责：${ED_WHO}`, '（🔴要处理 已处理/出的，🟡要看 已看/出的；签了名＝处理了；周一查上周五・六・日）'];
   D.days.forEach((c, i) => {
     const g = D.G[c] || {}, cov = edCover(c).map(edMD).join('・');
-    const parts = ED_PG.map(([k, nm]) => { const a = g[k]; return a && a.n ? `${nm.replace(/^\S+ /, '')} ${a.done}/${a.n}${a.done === a.n ? ' ✅' : c === D.today ? '' : ' ❌'}` : ''; }).filter(Boolean);
+    const parts = ED_PG.map(([k, nm]) => { const a = g[k]; if (!a || !a.n) return ''; const e = edCell(a, c === D.today); return `${nm.replace(/^\S+ /, '')} ${e.s}${e.y ? '（' + e.y + '）' : ''}`; }).filter(Boolean);
     if (!parts.length) return;
     L.push(`${i === 0 && c === D.today ? '▶ 今天 ' : ''}${edLbl(c)} 查 ${cov}：${parts.join('、')}`);
   });
@@ -312,13 +314,13 @@ function renderTd() {
   if (D.miss.length && !busy) h += `<div class="miss">还没读到：${esc(D.miss.join('、'))}（按下面「重新读取」）</div>`;
   // 今天要查的
   h += `<div class="card"><div class="ct">${isT ? '今天' : '最近一个工作日'} ${edLbl(tc)} 要查 ${edCover(tc).map(edMD).join('・')} 的异常</div><div class="kp" style="grid-template-columns:repeat(${ED_PG.length},1fr);margin:6px 0 0">`
-    + ED_PG.map(([k, nm]) => { const a = tg[k] || { n: 0, done: 0 }; const left = a.n - a.done; return `<div style="cursor:pointer" onclick="edPick(${jq(tc + '|' + k)})"><b style="color:${!a.n ? '#9ca3af' : left ? 'var(--bad)' : '#16a34a'}">${a.n ? (left ? left : '✅') : '—'}</b><small>${nm}　出 ${a.n} 条、处理 ${a.done}</small></div>`; }).join('') + '</div></div>';
+    + ED_PG.map(([k, nm]) => { const a = tg[k] || { n: 0, done: 0, r: 0, rd: 0 }; const left = a.r - a.rd; return `<div style="cursor:pointer" onclick="edPick(${jq(tc + '|' + k)})"><b style="color:${!a.r ? '#9ca3af' : left ? 'var(--bad)' : '#16a34a'}">${a.r ? (left ? left : '✅') : '—'}</b><small>${nm}　🔴 出 ${a.r} 条、处理 ${a.rd}${a.n - a.r ? '<br>🟡 ' + (a.n - a.r) + ' 条要看、看了 ' + (a.done - a.rd) : ''}</small></div>`; }).join('') + '</div></div>';
   // 最近 10 个工作日
-  h += `<div class="card"><div class="ct">最近 10 个工作日（处理／出的）</div><table style="width:100%;border-collapse:collapse;font-size:13.5px;margin-top:4px"><tr style="color:#6b7280"><th style="text-align:left;padding:4px 2px">查的日子</th><th style="text-align:left">查哪天的</th>${ED_PG.map(p => `<th>${p[1]}</th>`).join('')}</tr>`;
+  h += `<div class="card"><div class="ct">最近 10 个工作日（已处理／出的；🔴 全处理完才算 ✅）</div><table style="width:100%;border-collapse:collapse;font-size:13.5px;margin-top:4px"><tr style="color:#6b7280"><th style="text-align:left;padding:4px 2px">查的日子</th><th style="text-align:left">查哪天的</th>${ED_PG.map(p => `<th>${p[1]}</th>`).join('')}</tr>`;
   D.days.forEach(c => {
     const g = D.G[c] || {};
     h += `<tr style="border-top:1px solid #eee"><td style="padding:5px 2px;white-space:nowrap">${c === D.today ? '<b>今天</b> ' : ''}${edLbl(c)}</td><td style="color:#6b7280">${edCover(c).map(edMD).join('・')}</td>`
-      + ED_PG.map(([k]) => { const e = edCell(g[k], c === D.today), v = c + '|' + k; return `<td style="text-align:center;color:${e.c};font-weight:600;cursor:pointer;${edSel === v ? 'background:#fef3c7;' : ''}" onclick="edPick(${jq(v)})">${e.s}</td>`; }).join('') + '</tr>';
+      + ED_PG.map(([k]) => { const e = edCell(g[k], c === D.today), v = c + '|' + k; return `<td style="text-align:center;color:${e.c};font-weight:600;cursor:pointer;${edSel === v ? 'background:#fef3c7;' : ''}" onclick="edPick(${jq(v)})">${e.s}${e.y ? `<br><small style="color:#9ca3af;font-weight:400">${e.y}</small>` : ''}</td>`; }).join('') + '</tr>';
   });
   h += '</table>';
   if (D.old.n) h += `<div class="note" style="margin:6px 2px 0">更早（10 个工作日以前）还没处理：${D.old.n} 条（${ED_PG.filter(p => D.old[p[0]]).map(p => p[1] + ' ' + D.old[p[0]]).join('、')}）</div>`;
