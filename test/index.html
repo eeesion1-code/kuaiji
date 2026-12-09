@@ -138,13 +138,13 @@ const PVAC = IN_KZ && LS.get('asRole', '') === 'ac';
 function exitPreview() { ['asRole', 'asStaff', 'last', 'acrq'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); location.href = './'; }
 const api = q => fetch(API + '?fmt=json' + q + '&k=' + encodeURIComponent(K) + '&dv=' + DV + '&ua=' + encodeURIComponent(DVUA) + (PVAC ? '&as=ac' : ''), { cache: 'no-store' }).then(r => r.json());
 
-const TABS = [['sx', '📋 事项汇报'], ['cfo', '👔 CFO 每周确认'], ['ns', '💴 取消料'], ['cy', '🔎 当月预估表异常'], ['nh', '📷 纳品书异常'], ['pt', '🎫 积分对账'], ['ppy', '💳 PayPay 核对'], ['bb', '🎁 BB 费用'], ['gz', '💰 工资・社内对账'], ['lab', '👷 人工'], ['fk', '💸 付款闭环'], ['bk', '🏦 会计入力银行数校对'], ['msg', '💡 提需求'], ['cash', '资金余额'], ['pay', '要付的钱'], ['pl', '月度损益']];   // 11/19 用户：「没有提需求这个键」——第 5 个在手机上被挤到右边看不见 → 放第 2 个，标签换行全部看得到
+const TABS = [['td', '✅ 今日待办'], ['sx', '📋 事项汇报'], ['cfo', '👔 CFO 每周确认'], ['ns', '💴 取消料'], ['cy', '🔎 当月预估表异常'], ['nh', '📷 纳品书异常'], ['pt', '🎫 积分对账'], ['ppy', '💳 PayPay 核对'], ['bb', '🎁 BB 费用'], ['gz', '💰 工资・社内对账'], ['lab', '👷 人工'], ['fk', '💸 付款闭环'], ['bk', '🏦 会计入力银行数校对'], ['msg', '💡 提需求'], ['cash', '资金余额'], ['pay', '要付的钱'], ['pl', '月度损益']];   // 11/19 用户：「没有提需求这个键」——第 5 个在手机上被挤到右边看不见 → 放第 2 个，标签换行全部看得到
 const INFO = {
   cash: ['各公司银行・现金余额，这个月进了多少、出了多少。', 'Google Drive「11家流水」整理出来的现金流（残高）表。'],
   pay: ['请求书・信用卡要付的钱：哪天付、付多少，快到期的标出来。', '公司档案里的请求书、信用卡明细。'],
   pl: ['每家店每个月：营业额 − 工资 − 食材酒水 − 房租等，看赚多少。', '营业额＝收银台日报；工资＝工资表；食材酒水・房租等＝freee 记账。'],
 };
-let tab = LS.get('acTab', 'sx'), AC = null, sendMsg = '', draft = '';
+let tab = 'td',   /* 12/9 用户：「一打开就知道有什么没做」→ 每次打开先看 ✅ 今日待办 */ AC = null, sendMsg = '', draft = '';
 if (!TABS.some(t => t[0] === tab) || (tab === 'cash' && !LS.get('sxSeen', ''))) tab = 'sx';   // 11/19：事项汇报做好后第一次打开先看它
 LS.set('sxSeen', '1');
 
@@ -173,6 +173,7 @@ async function load() {
     AC = d; LS.set('acc', JSON.stringify(d));
   } catch (e) { if (!AC) return showKey('读不到（' + e.message + '），等一下再试'); }
   render();
+  if (tab === 'td') tdLoad();
   if (tab === 'sx') loadSx();
   if (tab === 'msg') loadRq(); else setTimeout(loadRq, 2500);   // 12/3 打开 APP 也读一次需求：刚上线的要提醒（upNotice）
   if (tab === 'ns') loadNs();
@@ -189,14 +190,15 @@ function labShow() {
   if (tab === 'lab' && !w.firstChild) w.innerHTML = `<iframe src="https://eeesion1-code.github.io/kongzhuo/?ac=1" title="人工" style="width:100%;height:calc(100vh - 150px);min-height:560px;border:1px solid var(--line);border-radius:12px;background:var(--card)"></iframe>`;
   w.style.display = tab === 'lab' ? 'block' : 'none';
 }
-function go(t) { tab = t; LS.set('acTab', t); sendMsg = ''; render(); window.scrollTo(0, 0); if (t === 'sx') loadSx(); if (t === 'msg') loadRq(); if (t === 'ns') loadNs(); if (t === 'cy') loadCy(); if (t === 'nh') loadNh(); if (t === 'pt' || t === 'ppy' || t === 'bb' || t === 'gz' || t === 'wc' || t === 'bk' || t === 'fk' || t === 'cfo' || t === 'cash' || t === 'pay') loadPt(); }
+function go(t) { tab = t; LS.set('acTab', t); sendMsg = ''; render(); window.scrollTo(0, 0); if (t === 'td') tdLoad(); if (t === 'sx') loadSx(); if (t === 'msg') loadRq(); if (t === 'ns') loadNs(); if (t === 'cy') loadCy(); if (t === 'nh') loadNh(); if (t === 'pt' || t === 'ppy' || t === 'bb' || t === 'gz' || t === 'wc' || t === 'bk' || t === 'fk' || t === 'cfo' || t === 'cash' || t === 'pay') loadPt(); }
 function ask(t) { const nm = TABS.find(x => x[0] === t)[1]; draft = `【${nm}】`; go('msg'); setTimeout(() => { const e = $('mv'); if (e) { e.focus(); e.setSelectionRange(e.value.length, e.value.length); } }, 50); }
 function render() {
   $('keybox').style.display = 'none'; $('main').style.display = 'block';
   $('age').textContent = AC && AC.now ? AC.now.slice(5) + ' 更新' : '';
   $('tabs').innerHTML = TABS.map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" onclick="go(${jq(k)})">${n}</button>`).join('');
   let h = '';
-  if (tab === 'sx') h += renderSx();
+  if (tab === 'td') h += renderTd();
+  else if (tab === 'sx') h += renderSx();
   else if (tab === 'msg') h += renderRq();
   else if (tab === 'ns') h += renderNs();
   else if (tab === 'cy') h += renderCy();
@@ -220,6 +222,115 @@ function render() {
   }
   $('body').innerHTML = h; labShow();
   $('foot').innerHTML = `只有会计部密码和股东密码看得到。<br><a onclick="changeKey()">🔑 换密码</a>　版本 ${APPV.replace('kuaiji-v', '')}`;
+}
+
+// ===== 12/9 ✅ 今日待办（用户：「一打开就知道有什么没做，然后把这个复制给他们，分配每个人把自己的每日手头任务做好」）=====
+// 不另存数据：读 事项汇报(sx)・当月预估表异常(cy)・纳品书异常(kc)・积分对账/工资/银行(pt)・取消料(ns) 同一份，按人汇总「还没做」＋「今天做了」。
+// 负责人：异常页按「谁签过名」＋10 月分工表定（TD_OWN），要换人告诉 Claude 改这里。签名的人名照原样显示。
+const TD_OWN = { cy: '汪', gz: '汪', pt: '汪', nh: '王', ns: '刘洋', bk: '刘洋' };
+const TD_NM = { cy: '🔎 当月预估表异常', nh: '📷 纳品书异常', pt: '🎫 积分对账', gz: '💰 工资・社内对账', bk: '🏦 银行数校对', ns: '💴 取消料（等回款确认）' };
+let tdMsg = '', tdSt = '';
+function tdLoad(force) { loadSx(); loadCy(force); loadNh(force); loadPt(force); loadNs(force); tdWait(); }
+function tdWait() {
+  clearTimeout(tdWait.t);
+  tdWait.t = setTimeout(() => {
+    if (tab !== 'td') return;
+    const st = [sxBusy, cyBusy, nhBusy, ptBusy, nsBusy].join();
+    if (st !== tdSt) { tdSt = st; render(); }
+    if (/true/.test(st)) tdWait();
+  }, 700);
+}
+const tdDay = s => String(s || '').replace(/\//g, '-').slice(0, 10);
+function tdData() {
+  const today = (SX && SX.day) || new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), ym = today.slice(0, 7);
+  const A = {}, done = {}, miss = [];   // A[tab] = {r, y, pm, list:[t]}；done[谁] = 条数
+  const add = (k, x, signed, t, pm) => {
+    const a = A[k] = A[k] || { r: 0, y: 0, pm: 0, n: 0, list: [] };
+    if (signed) { if (tdDay(signed[1]) === today) { const w = signed[0] || '?'; done[w] = done[w] || {}; done[w][k] = (done[w][k] || 0) + 1; } return; }
+    a.n++; if (x.lv === 'r') a.r++; else a.y++; if (pm) a.pm++;
+    if (a.list.length < 3 && (x.lv === 'r' || a.list.length < 1)) a.list.push(t);
+  };
+  if (CY) { const sg = CY.sg || {}; (CY.rows || []).forEach(x => { if (x && ((x.k === 'it' && x.m !== 'sd') || x.k === 'itp')) add('cy', x, sg[x.id], `${x.st || ''} ${x.t || ''}`, x.k === 'itp'); }); } else miss.push('当月预估表异常');
+  if (NH) { const sg = NH.sg || {}, hy = (NH.head && NH.head.ym) || ym; (NH.is || []).forEach(x => { const m = (x.d || '').slice(0, 7) || x.ym || hy; if (m === hy || x.t === 'nhp') add('nh', x, sg[x.id], `${String(x.store || '').replace(/^_/, '')} ${x.kind}：${x.title || ''}`, x.t === 'nhp'); }); } else miss.push('纳品书异常');
+  if (PT) {
+    const sg = PT.sg || {}, rows = PT.rows || [], hd = rows.find(x => x && x.k === 'head') || {}, hp = rows.find(x => x && x.k === 'hp') || {};
+    rows.forEach(x => {
+      if (!x) return;
+      if (x.k === 'it') { const cur = x.d >= (hd.from || '9') && x.d <= (hd.to || ''), pm = x.d >= (hp.from || '9') && x.d <= (hp.to || ''); if (cur || pm) add('pt', x, sg[x.id], `${x.st || ''} ${String(x.d || '').slice(5)} ${x.t || ''}`, pm); }
+      else if (x.k === 'gzi') add('gz', Object.assign({ lv: 'r' }, x), sg[x.id], `${x.ym} ${x.st || ''} ${x.kind || ''}`, false);
+      else if (x.k === 'bki') add('bk', Object.assign({ lv: 'r' }, x), sg[x.id], `${x.ym} ${x.co || ''} ${x.acct || ''} ${x.kind || ''}`, false);
+    });
+  } else miss.push('积分对账・工资・银行');
+  if (NS) {
+    const rows = nsRows(), A2 = A.ns = { r: 0, y: 0, pm: 0, n: 0, list: [] };
+    rows.forEach(o => {
+      if (tdDay(o['到账・时间']) === today && o['到账・金额'] !== '') { const w = o['到账・谁'] || '?'; done[w] = done[w] || {}; done[w].ns = (done[w].ns || 0) + 1; }
+      if (!(NS_PAY.includes(o['联系・结果']) && (!o['到账・金额'] || NS_AGAIN(o)))) return;
+      const late = (Date.parse(today) - Date.parse(tdDay(o['联系・时间']))) / 864e5 >= 7;
+      A2.n++; if (late) A2.r++; else A2.y++;
+      if (A2.list.length < 3) A2.list.push(`${o['店'] || ''} ${String(o['预约日'] || '').slice(5)} ${o['客人'] || ''} 请求 ${yen(o['请求额'] || o['合计'])}${late ? '（联系后已过 7 天）' : ''}`);
+    });
+  } else miss.push('取消料');
+  // 事项汇报：每日的今天没报、每月的过了期限没完成、卡住的
+  const P = {};
+  const who = w => (P[w] = P[w] || { day: [], late: [], stuck: [], rep: 0, q: 0 });
+  if (SX && SX.items) SX.items.forEach(it => {
+    if (!it.who || it.who === '未定') return;
+    const r = sxRep(it), p = who(it.who);
+    if (it.cat !== '不定期') { p.q++; if (r) p.rep++; }
+    if (r && r[2] === '卡住') p.stuck.push(it.n + (r[3] ? '（' + r[3] + '）' : ''));
+    else if (it.cat === '每日' && !r) p.day.push(it.n);
+    else if (sxLate(it)) p.late.push(it.n + (it.due ? '（' + it.due + '）' : ''));
+  }); else miss.push('事项汇报');
+  Object.entries(TD_OWN).forEach(([k, w]) => { who(w); });
+  return { today, A, done, P, miss };
+}
+function tdText(D, only) {
+  const L = [`【会计部 ${D.today.slice(5).replace('-', '/')} 待办】`];
+  Object.entries(D.P).filter(([w]) => !only || w === only).forEach(([w, p]) => {
+    const tabs = Object.entries(TD_OWN).filter(([k, o]) => o === w && D.A[k] && D.A[k].n);
+    if (!p.day.length && !p.late.length && !p.stuck.length && !tabs.length) { L.push(`\n👤 ${w}：今天没有待办 ✓`); return; }
+    L.push(`\n👤 ${w}`);
+    if (p.day.length) L.push(`・每日事项今天还没报 ${p.day.length} 项：${p.day.join('、')}`);
+    if (p.late.length) L.push(`・每月事项过了期限还没完成 ${p.late.length} 项：${p.late.join('、')}`);
+    if (p.stuck.length) L.push(`・卡住 ${p.stuck.length} 项：${p.stuck.join('、')}`);
+    tabs.forEach(([k]) => { const a = D.A[k]; L.push(`・${TD_NM[k].replace(/^\S+ /, '')}：还没处理 ${a.n} 条（🔴${a.r}${a.pm ? '，其中上个月的 ' + a.pm : ''}）`); });
+  });
+  if (!only) L.push('\n做完请在会计部 APP 里签名／报告：https://eeesion1-code.github.io/kuaiji/');
+  return L.join('\n');
+}
+function tdCopy(only) {
+  const t = tdText(tdData(), only || '');
+  const ok = () => { tdMsg = `✓ 已复制${only ? '「' + only + '」' : '全部'}，去微信／Slack 粘贴`; render(); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, () => tdCopyOld(t, ok)); else tdCopyOld(t, ok);
+}
+function tdCopyOld(t, ok) { const e = document.createElement('textarea'); e.value = t; document.body.appendChild(e); e.select(); try { document.execCommand('copy'); ok(); } catch (x) { tdMsg = '复制不了，请长按下面的文字自己复制'; render(); } e.remove(); }
+function renderTd() {
+  const D = tdData(), busy = sxBusy || cyBusy || nhBusy || ptBusy || nsBusy;
+  const tot = Object.values(D.A).reduce((s, a) => s + a.n, 0), totR = Object.values(D.A).reduce((s, a) => s + a.r, 0);
+  const nDay = Object.values(D.P).reduce((s, p) => s + p.day.length + p.late.length, 0), q = Object.values(D.P).reduce((s, p) => s + p.q, 0), rep = Object.values(D.P).reduce((s, p) => s + p.rep, 0);
+  const dn = Object.entries(D.done).map(([w, o]) => `${w} ${Object.values(o).reduce((s, n) => s + n, 0)} 条`);
+  let h = `<div class="note" style="margin:0 2px 6px">✅ 今日待办：每个人手上还没做的事一眼看完。按「📋 复制」贴到群里分给大家；做完在各页签名／在「📋 事项汇报」报告，这里自动变少。${busy ? ' <b>读取中…</b>' : ''}</div>`;
+  if (D.miss.length && !busy) h += `<div class="miss">还没读到：${esc(D.miss.join('、'))}（按下面「重新读取」）</div>`;
+  h += `<div class="kp" style="grid-template-columns:repeat(3,1fr)"><div class="r"><b>${tot}</b><small>异常未处理（🔴${totR}）</small></div><div><b style="color:#d97706">${nDay}</b><small>事项没报／过期</small></div><div><b style="color:#16a34a">${dn.length ? Object.values(D.done).reduce((s, o) => s + Object.values(o).reduce((a, n) => a + n, 0), 0) : 0}</b><small>今天已处理</small></div></div>`;
+  h += `<div class="note" style="margin:0 2px 6px">事项汇报：本期应报 ${q} 项，已报 ${rep} 项。今天处理的人：${dn.length ? esc(dn.join('、')) : '还没有'}</div>`;
+  h += `<button class="btn" onclick="tdCopy()">📋 复制全部（贴到会计部群）</button>` + (tdMsg ? `<div class="ok" style="margin:6px 2px">${esc(tdMsg)}</div>` : '');
+  Object.entries(D.P).forEach(([w, p]) => {
+    const tabs = Object.entries(TD_OWN).filter(([k, o]) => o === w && D.A[k] && D.A[k].n);
+    const none = !p.day.length && !p.late.length && !p.stuck.length && !tabs.length;
+    h += `<div class="card"><div class="ct" style="display:flex;justify-content:space-between;align-items:center">👤 ${esc(w)}${none ? ' <span style="color:#16a34a">✓ 没有待办</span>' : ''}<a onclick="tdCopy(${jq(w)})" style="color:var(--brand);cursor:pointer;font-size:13.5px;font-weight:600">📋 只复制他的</a></div>`;
+    if (p.day.length) h += `<div class="why">📋 每日事项今天还没报 <b>${p.day.length}</b> 项：${esc(p.day.join('、'))}</div>`;
+    if (p.late.length) h += `<div class="why" style="color:var(--bad)">⏰ 每月事项过期没完成 <b>${p.late.length}</b> 项：${esc(p.late.join('、'))}</div>`;
+    if (p.stuck.length) h += `<div class="why" style="color:var(--bad)">🧱 卡住 ${p.stuck.length} 项：${esc(p.stuck.join('、'))}</div>`;
+    tabs.forEach(([k]) => { const a = D.A[k];
+      h += `<div class="it ${a.r ? 'cr' : 'cyy'}" style="margin-top:6px;cursor:pointer" onclick="go(${jq(k)})"><div class="nm">${TD_NM[k]}　还没处理 <b>${a.n}</b> 条 <small>（🔴${a.r} 🟡${a.y}${a.pm ? '，上个月 ' + a.pm : ''}）</small> ›</div>`
+        + a.list.map(t => `<div class="dl">・${esc(t)}</div>`).join('') + '</div>'; });
+    h += '</div>';
+  });
+  h += `<div class="note" style="margin:8px 2px">负责人：当月预估表异常・积分对账・工资对账→汪，纳品书异常→王，取消料・银行校对→刘洋（按谁签过名＋10 月分工表，要换人跟 Claude 说）。异常条数算本月＋上个月还没签名的；取消料算客人答应付款、会计还没确认到账的（联系后 7 天以上算 🔴）。</div>`;
+  h += `<details class="card"><summary style="cursor:pointer;font-weight:600">👀 复制出来的文字（预览）</summary><pre style="white-space:pre-wrap;font:inherit;font-size:13px;margin:8px 0 0">${esc(tdText(D))}</pre></details>`;
+  h += `<button class="btn sub" onclick="tdLoad(1)">🔄 重新读取</button>`;
+  return h;
 }
 
 // ===== 11/19 📋 事项汇报（GitHub kuaiji《事项汇报模块_指令.md》）=====
