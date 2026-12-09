@@ -138,7 +138,7 @@ const PVAC = IN_KZ && LS.get('asRole', '') === 'ac';
 function exitPreview() { ['asRole', 'asStaff', 'last', 'acrq'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); location.href = './'; }
 const api = q => fetch(API + '?fmt=json' + q + '&k=' + encodeURIComponent(K) + '&dv=' + DV + '&ua=' + encodeURIComponent(DVUA) + (PVAC ? '&as=ac' : ''), { cache: 'no-store' }).then(r => r.json());
 
-const TABS = [['sx', '📋 事项汇报'], ['td', '📅 每日异常'], ['cfo', '👔 CFO 每周确认'], ['ns', '💴 取消料'], ['cy', '🔎 当月预估表异常'], ['nh', '📷 纳品书异常'], ['pt', '🎫 积分对账'], ['ppy', '💳 PayPay 核对'], ['bb', '🎁 BB 费用'], ['gz', '💰 工资・社内对账'], ['lab', '👷 人工'], ['fk', '💸 付款闭环'], ['bk', '🏦 会计入力银行数校对'], ['msg', '💡 提需求'], ['cash', '资金余额'], ['pay', '要付的钱'], ['pl', '月度损益']];   // 11/19 用户：「没有提需求这个键」——第 5 个在手机上被挤到右边看不见 → 放第 2 个，标签换行全部看得到
+const TABS = [['sx', '📋 事项汇报'], ['td', '📅 潇潇课长'], ['cfo', '👔 CFO 每周确认'], ['ns', '💴 取消料'], ['cy', '🔎 当月预估表异常'], ['nh', '📷 纳品书异常'], ['pt', '🎫 积分对账'], ['ppy', '💳 PayPay 核对'], ['bb', '🎁 BB 费用'], ['gz', '💰 工资・社内对账'], ['lab', '👷 人工'], ['fk', '💸 付款闭环'], ['bk', '🏦 会计入力银行数校对'], ['msg', '💡 提需求'], ['cash', '资金余额'], ['pay', '要付的钱'], ['pl', '月度损益']];   // 11/19 用户：「没有提需求这个键」——第 5 个在手机上被挤到右边看不见 → 放第 2 个，标签换行全部看得到
 const INFO = {
   cash: ['各公司银行・现金余额，这个月进了多少、出了多少。', 'Google Drive「11家流水」整理出来的现金流（残高）表。'],
   pay: ['请求书・信用卡要付的钱：哪天付、付多少，快到期的标出来。', '公司档案里的请求书、信用卡明细。'],
@@ -228,7 +228,7 @@ function render() {
 // 不另存数据：读 纳品书异常(kc)・积分对账(pt) 里每条带日期的异常，按「哪天要查」分组，签了名＝处理了。
 // 查的日子：周二〜周五查前一天；周一查上周五・六・日（周末不上班）。节假日没算进去。
 // 当月预估表・工资・银行・取消料 不是每天出的，单独一行写「还有几条没处理」。负责人只写课长 潇潇（要改告诉 Claude）。
-const ED_WHO = '潇潇';
+const ED_WHO = '潇潇课长';   // 12/9 用户：「每日异常名称改为潇潇课长」
 const ED_PG = [['nh', '📷 纳品书'], ['pt', '🎫 积分对账']];
 const ED_WK = '日一二三四五六';
 let edMsg = '', edSt = '', edSel = '';
@@ -285,7 +285,7 @@ function edCell(a, isToday) {   // 🔴 要处理的全签了＝✅；🟡 只�
   return { s: `🔴${a.rd}/${a.r}${ok ? ' ✅' : isToday ? '' : ' ❌'}`, y: ys, c: ok ? '#16a34a' : isToday ? '#d97706' : a.rd ? '#ea580c' : 'var(--bad)' };
 }
 function edText(D) {
-  const L = [`【会计部 每日异常 ${edLbl(D.today)}】负责：${ED_WHO}`, '（🔴要处理 已处理/出的，🟡要看 已看/出的；签了名＝处理了；周一查上周五・六・日）'];
+  const L = [`【会计部 ${ED_WHO} ${edLbl(D.today)}】每日异常`, '（🔴要处理 已处理/出的，🟡要看 已看/出的；签了名＝处理了；周一查上周五・六・日）'];
   D.days.forEach((c, i) => {
     const g = D.G[c] || {}, cov = edCover(c).map(edMD).join('・');
     const parts = ED_PG.map(([k, nm]) => { const a = g[k]; if (!a || !a.n) return ''; const e = edCell(a, c === D.today); return `${nm.replace(/^\S+ /, '')} ${e.s}${e.y ? '（' + e.y + '）' : ''}`; }).filter(Boolean);
@@ -304,13 +304,13 @@ function edCopy(t) {
 function edCopyOld(t, ok) { const e = document.createElement('textarea'); e.value = t; document.body.appendChild(e); e.select(); try { document.execCommand('copy'); ok(); } catch (x) { edMsg = '复制不了，请长按下面的文字自己复制'; render(); } e.remove(); }
 function edCopySel() {
   const D = edData(), [c, k] = edSel.split('|'), a = (D.G[c] || {})[k], nm = ((ED_PG.find(p => p[0] === k) || [])[1] || k).replace(/^\S+ /, '');
-  if (a) edCopy(`【${nm} ${edLbl(c)} 还没处理 ${a.open.length} 条】负责：${ED_WHO}\n` + a.open.join('\n') + '\n处理完请在会计部 APP 里签名：https://eeesion1-code.github.io/kuaiji/');
+  if (a) edCopy(`【${nm} ${edLbl(c)} 还没处理 ${a.open.length} 条】${ED_WHO}\n` + a.open.join('\n') + '\n处理完请在会计部 APP 里签名：https://eeesion1-code.github.io/kuaiji/');
 }
 function edPick(v) { edSel = edSel === v ? '' : v; render(); }
 function renderTd() {
   const D = edData(), busy = cyBusy || nhBusy || ptBusy || nsBusy;
   const tc = D.days[0], tg = D.G[tc] || {}, isT = tc === D.today;
-  let h = `<div class="note" style="margin:0 2px 6px">📅 每日异常　负责：<b>${ED_WHO}</b><br>每天出的异常有没有处理（在各页签了名＝处理了）。周二〜周五查前一天的，周一查上周五・六・日的。点格子看还没处理的是哪几条。${busy ? ' <b>读取中…</b>' : ''}</div>`;
+  let h = `<div class="note" style="margin:0 2px 6px">📅 <b>${ED_WHO}</b><br>每天出的异常有没有处理（在各页签了名＝处理了）。周二〜周五查前一天的，周一查上周五・六・日的。点格子看还没处理的是哪几条。${busy ? ' <b>读取中…</b>' : ''}</div>`;
   if (D.miss.length && !busy) h += `<div class="miss">还没读到：${esc(D.miss.join('、'))}（按下面「重新读取」）</div>`;
   // 今天要查的
   h += `<div class="card"><div class="ct">${isT ? '今天' : '最近一个工作日'} ${edLbl(tc)} 要查 ${edCover(tc).map(edMD).join('・')} 的异常</div><div class="kp" style="grid-template-columns:repeat(${ED_PG.length},1fr);margin:6px 0 0">`
