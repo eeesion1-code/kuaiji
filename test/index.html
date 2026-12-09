@@ -291,10 +291,10 @@ function tdText(D, only) {
     const tabs = Object.entries(TD_OWN).filter(([k, o]) => o === w && D.A[k] && D.A[k].n);
     if (!p.day.length && !p.late.length && !p.stuck.length && !tabs.length) { L.push(`\n👤 ${w}：今天没有待办 ✓`); return; }
     L.push(`\n👤 ${w}`);
-    if (p.day.length) L.push(`・每日事项今天还没报 ${p.day.length} 项：${p.day.join('、')}`);
-    if (p.late.length) L.push(`・每月事项过了期限还没完成 ${p.late.length} 项：${p.late.join('、')}`);
-    if (p.stuck.length) L.push(`・卡住 ${p.stuck.length} 项：${p.stuck.join('、')}`);
-    tabs.forEach(([k]) => { const a = D.A[k]; L.push(`・${TD_NM[k].replace(/^\S+ /, '')}：还没处理 ${a.n} 条（🔴${a.r}${a.pm ? '，其中上个月的 ' + a.pm : ''}）`); });
+    if (p.day.length) L.push(`・每日事项今天还没报 ${p.day.length} 项：${p.day.join('／')}`);
+    if (p.late.length) L.push(`・每月事项过了期限还没完成 ${p.late.length} 项：${p.late.join('／')}`);
+    if (p.stuck.length) L.push(`・卡住 ${p.stuck.length} 项：${p.stuck.join('／')}`);
+    tabs.forEach(([k]) => { const a = D.A[k]; L.push(`・${TD_NM[k].replace(/^\S+ /, '')}：🔴 要处理 ${a.r} 条${a.y ? '、🟡 要看 ' + a.y + ' 条' : ''}${a.pm ? '（其中上个月的 ' + a.pm + '）' : ''}`); });
   });
   if (!only) L.push('\n做完请在会计部 APP 里签名／报告：https://eeesion1-code.github.io/kuaiji/');
   return L.join('\n');
@@ -312,18 +312,18 @@ function renderTd() {
   const dn = Object.entries(D.done).map(([w, o]) => `${w} ${Object.values(o).reduce((s, n) => s + n, 0)} 条`);
   let h = `<div class="note" style="margin:0 2px 6px">✅ 今日待办：每个人手上还没做的事一眼看完。按「📋 复制」贴到群里分给大家；做完在各页签名／在「📋 事项汇报」报告，这里自动变少。${busy ? ' <b>读取中…</b>' : ''}</div>`;
   if (D.miss.length && !busy) h += `<div class="miss">还没读到：${esc(D.miss.join('、'))}（按下面「重新读取」）</div>`;
-  h += `<div class="kp" style="grid-template-columns:repeat(3,1fr)"><div class="r"><b>${tot}</b><small>异常未处理（🔴${totR}）</small></div><div><b style="color:#d97706">${nDay}</b><small>事项没报／过期</small></div><div><b style="color:#16a34a">${dn.length ? Object.values(D.done).reduce((s, o) => s + Object.values(o).reduce((a, n) => a + n, 0), 0) : 0}</b><small>今天已处理</small></div></div>`;
+  h += `<div class="kp" style="grid-template-columns:repeat(3,1fr)"><div class="r"><b>${totR}</b><small>🔴 异常要处理（另 🟡${tot - totR}）</small></div><div><b style="color:#d97706">${nDay}</b><small>事项没报／过期</small></div><div><b style="color:#16a34a">${dn.length ? Object.values(D.done).reduce((s, o) => s + Object.values(o).reduce((a, n) => a + n, 0), 0) : 0}</b><small>今天已处理</small></div></div>`;
   h += `<div class="note" style="margin:0 2px 6px">事项汇报：本期应报 ${q} 项，已报 ${rep} 项。今天处理的人：${dn.length ? esc(dn.join('、')) : '还没有'}</div>`;
   h += `<button class="btn" onclick="tdCopy()">📋 复制全部（贴到会计部群）</button>` + (tdMsg ? `<div class="ok" style="margin:6px 2px">${esc(tdMsg)}</div>` : '');
   Object.entries(D.P).forEach(([w, p]) => {
     const tabs = Object.entries(TD_OWN).filter(([k, o]) => o === w && D.A[k] && D.A[k].n);
     const none = !p.day.length && !p.late.length && !p.stuck.length && !tabs.length;
     h += `<div class="card"><div class="ct" style="display:flex;justify-content:space-between;align-items:center">👤 ${esc(w)}${none ? ' <span style="color:#16a34a">✓ 没有待办</span>' : ''}<a onclick="tdCopy(${jq(w)})" style="color:var(--brand);cursor:pointer;font-size:13.5px;font-weight:600">📋 只复制他的</a></div>`;
-    if (p.day.length) h += `<div class="why">📋 每日事项今天还没报 <b>${p.day.length}</b> 项：${esc(p.day.join('、'))}</div>`;
-    if (p.late.length) h += `<div class="why" style="color:var(--bad)">⏰ 每月事项过期没完成 <b>${p.late.length}</b> 项：${esc(p.late.join('、'))}</div>`;
-    if (p.stuck.length) h += `<div class="why" style="color:var(--bad)">🧱 卡住 ${p.stuck.length} 项：${esc(p.stuck.join('、'))}</div>`;
+    if (p.day.length) h += `<div class="why">📋 每日事项今天还没报 <b>${p.day.length}</b> 项：${esc(p.day.join('／'))}</div>`;
+    if (p.late.length) h += `<div class="why" style="color:var(--bad)">⏰ 每月事项过期没完成 <b>${p.late.length}</b> 项：${esc(p.late.join('／'))}</div>`;
+    if (p.stuck.length) h += `<div class="why" style="color:var(--bad)">🧱 卡住 ${p.stuck.length} 项：${esc(p.stuck.join('／'))}</div>`;
     tabs.forEach(([k]) => { const a = D.A[k];
-      h += `<div class="it ${a.r ? 'cr' : 'cyy'}" style="margin-top:6px;cursor:pointer" onclick="go(${jq(k)})"><div class="nm">${TD_NM[k]}　还没处理 <b>${a.n}</b> 条 <small>（🔴${a.r} 🟡${a.y}${a.pm ? '，上个月 ' + a.pm : ''}）</small> ›</div>`
+      h += `<div class="it ${a.r ? 'cr' : 'cyy'}" style="margin-top:6px;cursor:pointer" onclick="go(${jq(k)})"><div class="nm">${TD_NM[k]}　🔴 <b>${a.r}</b> 条要处理 <small>（🟡 ${a.y} 条要看${a.pm ? '，其中上个月的 ' + a.pm : ''}）</small> ›</div>`
         + a.list.map(t => `<div class="dl">・${esc(t)}</div>`).join('') + '</div>'; });
     h += '</div>';
   });
