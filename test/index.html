@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <base href="../">
-<meta name="test-base" content="09aafea0694f">
+<meta name="test-base" content="6717ab95c0a5">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>会计部</title>
@@ -112,7 +112,9 @@ var imgTxt = s => esc(s).replace(/\[图片:([A-Za-z0-9_-]{20,80})\]/g, (_, id) =
 // 11/18 用户：「单独的会计部键这个 APP 也做出来，因为给会计部看，然后让他们说有什么想更新的」。
 // 数据接口和「空桌一览」同一个后台（Apps Script）；会计部密码（或老板密码）才看得到。只有登记过的手机能用（手机编号 dv）。
 const API = 'https://script.google.com/macros/s/AKfycbxDX1OB8iAKYYpfBlncpfov66qsDdWfq6wjs2xNGydXDbkkUPf7NsOwwmd_PG2Dbpe0/exec';
-const APPV = 'kuaiji-v53';   // 11/27 用户「未存现金下架，只要放在本地电脑里」→ TABS 去掉 wc（代码留着）
+const APPV = 'kuaiji-v55';   // 12/9 潇潇课长页加「👷 人工异常」（指纹打卡检查）
+// v54：   // 12/9 上线「📅 潇潇课长」（每日异常：纳品书・积分对账每天的异常处理了没有）
+//   // 11/27 用户「未存现金下架，只要放在本地电脑里」→ TABS 去掉 wc（代码留着）
 // 11/19 自检：提需求「测试版 → 老板确认 → 正式版」流程跑通（这一行就是自检时上线的改动）
 const TEST = /\/test\//.test(location.pathname);
 const IN_KZ = /\/kongzhuo\//.test(location.pathname);   // 11/19 用户：「会计部跟运营部一样，不是 2 个网页」→ 空桌一览「🧾 会计」打开的是这份网页的副本 kongzhuo/kj.html（内容完全一样）   // 11/19 测试版（kuaiji/test/）：Claude 按需求改好先放这里，老板确认后才换成正式版   // 版本号：和 sw.js 的 V 一起改
@@ -816,12 +818,20 @@ function nhStores(x) {
   return String(x.store || '').split('・').map(n => n.replace('…', '').replace(/^_/, '').trim()).filter(Boolean).map(n => /^\d+ 家店$/.test(n) ? '@多' : n);
 }
 const nhMD = d => String(d || '').slice(5);
+// 12/10 K11：「修改完异常后，上下异常个数需要统一」→ 已签名的「未发单据」算已处理，🔴 未发只数还没处理的（和下面 🔴 未处理・日历格子用同一份 is＋签名）
+function nhMissSplit(s) {
+  const sg = (NH && NH.sg) || {}, done = [], open = [];
+  (s.miss || []).forEach(m => { const n = String(m).replace(/×\d+$/, ''); (sg['kc|' + String(s.d).slice(0, 7) + '|nd|' + s.d + '|' + n] ? done : open).push(m); });
+  return { open, done };
+}
 function nhSubLine(s) {
-  return `📷 ${nhMD(s.d)} 单据提交：31 家中 有单据 ${s.ok.length}、报无 ${s.no.length}、🔴 未发 ${s.miss.length}` + (s.miss.length ? `（${s.miss.join('、')}）` : '') + '。' + (s.no.length ? `报无：${s.no.join('、')}。` : '');
+  const x = nhMissSplit(s);
+  return `📷 ${nhMD(s.d)} 单据提交：31 家中 有单据 ${s.ok.length}、报无 ${s.no.length}、🔴 未发 ${x.open.length}` + (x.open.length ? `（${x.open.join('、')}）` : '') + '。'
+    + (x.done.length ? `未发已处理 ${x.done.length}：${x.done.join('、')}。` : '') + (s.no.length ? `报无：${s.no.join('、')}。` : '');
 }
 function renderNh() {
   let h = '<div class="card"><div class="ct">📷 纳品书异常</div><div class="note">各店发到 Slack #食材纳品书检测 的納品書照片，电脑每天自动存进会计云端（仕入れ請求書+賃金台帳 的 食材納品書）、识别、按「订货单测试」「点货名单」规则核对：'
-    + '<b>12:15</b> 查前一天 31 家有没有发单据（没进货也要发「无」），<b>22:30</b> 识别新照片、查商品；每月结束后出「月度汇总」（哪几家没做好）。<br>处理了请在每条下面签名（写怎么处理的）——和库存 APP「🚨 库存异常」是同一份签名，签一边两边都算已处理。</div></div>';
+    + '<b>白天 10:40〜21:40 每小时</b>（Slack 有新消息才算）＋<b>12:15</b> 重查最近 7 天 31 家有没有发单据（没进货也要发「无」），新照片随时识别：店里<b>补发／重发</b>后，那天的「未发」和旧照片的看不清・合计对不上等异常<b>自动消失</b>；<b>22:30</b> 再全部查一次商品；每月结束后出「月度汇总」（哪几家没做好）。<br>处理了请在每条下面签名（写怎么处理的）——和库存 APP「🚨 库存异常」是同一份签名，签一边两边都算已处理。</div></div>';
   if (!NH) return h + `<div class="card"><div class="note">${nhBusy ? '读取中…' : esc(nhErr || '还没有数据')}</div></div>`;
   if (nhErr) h += `<div class="miss">${esc(nhErr)}（显示的是上次读到的）</div>`;
   h += '<div class="seg2">' + [['list', '📋 异常明细'], ['mon', '📅 月度汇总']].map(([k, n]) => `<button class="${nhV === k ? 'on' : ''}" onclick="nhSet('V',${jq(k)})">${n}</button>`).join('') + '</div>';
@@ -867,7 +877,7 @@ function renderNhList() {
     cal += `<button class="${d === nhD ? 'on' : ''}${d === today ? ' td' : ''}"${has ? ` onclick="nhSet('D',${jq(d === nhD ? '' : d)})"` : ' disabled'}>`
       + `<span class="n">${i}</span>`
       + (c ? `<span class="a">${c}</span>` : (t ? '<span class="k">✓</span>' : '<span class="z">&nbsp;</span>'))
-      + (s && s.miss.length ? `<span class="m">未${s.miss.length}</span>` : '<span class="z">&nbsp;</span>') + '</button>';
+      + (s && nhMissSplit(s).open.length ? `<span class="m">未${nhMissSplit(s).open.length}</span>` : '<span class="z">&nbsp;</span>') + '</button>';
   }
   cal += '</div>';
   h += '<div class="card fm" style="padding-top:6px"><div style="display:flex;align-items:center;gap:6px;margin-bottom:6px">'
@@ -875,15 +885,19 @@ function renderNhList() {
     + (mons.length > 1 ? `<button class="btn sub calnav"${mi > 0 ? ` onclick="nhCM=${jq(mons[mi - 1] || '')};nhD='';render()"` : ' disabled'}>‹ 上月</button><button class="btn sub calnav"${mi < mons.length - 1 ? ` onclick="nhCM=${jq(mons[mi + 1] || '')};nhD='';render()"` : ' disabled'}>下月 ›</button>` : '')
     + `<button class="btn sub calnav${nhD ? '' : ' on'}" onclick="nhSet('D','')">全部日期</button></div>`
     + cal
-    + '<div class="note" style="margin-top:6px">格子里：<b style="color:#d97706">橙色数字</b>＝这天还没处理的异常条数（✓＝都处理了）；<b style="color:var(--bad)">未N</b>＝这天 N 家没发单据。点一天只看那天，再点一次回到全部日期。</div>'
+    + '<div class="note" style="margin-top:6px">格子里：<b style="color:#d97706">橙色数字</b>＝这天还没处理的异常条数（✓＝都处理了）；<b style="color:var(--bad)">未N</b>＝这天 N 家没发单据（还没处理的；签了名的不算）。点一天只看那天，再点一次回到全部日期。</div>'
     + (nhD ? `<div style="display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:center;margin-top:6px"><button class="btn sub calnav" onclick="nhDay(1)">‹ 前一天</button><div style="text-align:center;font-weight:700">${esc(nhMD(nhD))}</div><button class="btn sub calnav" onclick="nhDay(-1)">后一天 ›</button></div>`
       + '<div class="note">只看这一天的单据和提交（「非登记供应商」等整月合计的没有日期，要选「全部日期」看）。</div>' : '') + '</div>';
   if (nhD) {
     const s = subOf(nhD);
     const lastSub = subs.map(x => x.d).sort().pop() || '';
     h += s ? `<div class="miss" style="font-weight:600">${esc(nhSubLine(s))}</div>`
-      : `<div class="note" style="margin:2px">${esc(nhMD(nhD))} ${nhD > lastSub ? '有没有发单据，第二天 12:15 才查（查完这里会显示 31 家提交）' : '没有 31 家提交检查（11/26 起才查）'}。</div>`;
-  } else (hd.ana || []).forEach(t => { h += `<div class="miss" style="font-weight:600">${esc(t)}</div>`; });
+      : `<div class="note" style="margin:2px">${esc(nhMD(nhD))} ${nhD > lastSub ? '有没有发单据，第二天电脑重查后才显示（白天每小时、12:15）' : '没有 31 家提交检查（11/26 起才查）'}。</div>`;
+  } else {
+    const ls = subs.slice().sort((a, b) => String(a.d).localeCompare(String(b.d))).pop();
+    if (ls) h += `<div class="miss" style="font-weight:600">${esc(nhSubLine(ls))}</div>`;
+    else (hd.ana || []).forEach(t => { h += `<div class="miss" style="font-weight:600">${esc(t)}</div>`; });
+  }
   h += nhSum(all, sg, nhD ? nhMD(nhD) : nhCM.replace('-', ' 年 ') + ' 月');
   const open = all.filter(x => !sg[x.id]), nr = open.filter(x => x.lv === 'r').length;
   h += `<div class="kp" style="grid-template-columns:repeat(3,1fr)"><div class="r"><b>${nr}</b><small>🔴 未处理</small></div><div><b style="color:#d97706">${open.length - nr}</b><small>🟡 未处理</small></div><div><b style="color:var(--ok)">${all.length - open.length}</b><small>✅ 已处理</small></div></div>`;
