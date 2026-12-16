@@ -145,7 +145,7 @@ const PVAC = IN_KZ && LS.get('asRole', '') === 'ac';
 function exitPreview() { ['asRole', 'asStaff', 'last', 'acrq'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); location.href = './'; }
 const api = q => fetch(API + '?fmt=json' + q + '&k=' + encodeURIComponent(K) + '&dv=' + DV + '&ua=' + encodeURIComponent(DVUA) + (PVAC ? '&as=ac' : ''), { cache: 'no-store' }).then(r => r.json());
 
-const TABS = [['sx', '📋 事项汇报'], ['td', '📅 潇潇课长'], ['cfo', '👔 CFO 每周确认'], ['ns', '💴 取消料'], ['cy', '🔎 当月预估表异常'], ['nh', '📷 纳品书异常'], ['pt', '🎫 积分对账'], ['ppy', '💳 PayPay 核对'], ['bb', '🎁 BB 费用'], ['gz', '💰 工资・社内对账'], ['lab', '👷 人工'], ['fk', '💸 付款闭环'], ['bk', '🏦 会计入力银行数校对'], ['msg', '💡 提需求'], ['cash', '资金余额'], ['pay', '要付的钱'], ['pl', '月度损益']];   // 11/19 用户：「没有提需求这个键」——第 5 个在手机上被挤到右边看不见 → 放第 2 个，标签换行全部看得到
+const TABS = [['sx', '📋 事项汇报'], ['td', '📅 潇潇课长'], ['cfo', '👔 CFO 每周确认'], ['ns', '💴 取消料'], ['cy', '🔎 当月预估表异常'], ['nh', '📷 纳品书异常'], ['pt', '🎫 积分对账'], ['ppy', '💳 PayPay 核对'], ['rf', '📋 日报格式核对'], ['bb', '🎁 BB 费用'], ['gz', '💰 工资・社内对账'], ['lab', '👷 人工'], ['fk', '💸 付款闭环'], ['bk', '🏦 会计入力银行数校对'], ['msg', '💡 提需求'], ['cash', '资金余额'], ['pay', '要付的钱'], ['pl', '月度损益']];   // 11/19 用户：「没有提需求这个键」——第 5 个在手机上被挤到右边看不见 → 放第 2 个，标签换行全部看得到
 const INFO = {
   cash: ['各公司银行・现金余额，这个月进了多少、出了多少。', 'Google Drive「11家流水」整理出来的现金流（残高）表。'],
   pay: ['请求书・信用卡要付的钱：哪天付、付多少，快到期的标出来。', '公司档案里的请求书、信用卡明细。'],
@@ -186,7 +186,7 @@ async function load() {
   if (tab === 'ns') loadNs();
   if (tab === 'cy') loadCy();
   if (tab === 'nh') loadNh();
-  if (tab === 'pt' || tab === 'ppy' || tab === 'bb' || tab === 'gz' || tab === 'wc' || tab === 'bk' || tab === 'fk' || tab === 'cfo' || tab === 'cash' || tab === 'pay') loadPt();
+  if (tab === 'pt' || tab === 'ppy' || tab === 'rf' || tab === 'bb' || tab === 'gz' || tab === 'wc' || tab === 'bk' || tab === 'fk' || tab === 'cfo' || tab === 'cash' || tab === 'pay') loadPt();
 }
 // 11/28 用户：「这一块人工（空桌一览・集团总营业额的「人工」），也要显示到会计部 APP 按键这」「营业额不能看」「是复制过去，不是搬过去」
 //   → 框架打开空桌一览同一页的会计部模式（?ac=1：只有人工，营业额金额不显示）；后台 what=labsales（会计部密码）
@@ -197,7 +197,7 @@ function labShow() {
   if (tab === 'lab' && !w.firstChild) w.innerHTML = `<iframe src="https://eeesion1-code.github.io/kongzhuo/?ac=1" title="人工" style="width:100%;height:calc(100vh - 150px);min-height:560px;border:1px solid var(--line);border-radius:12px;background:var(--card)"></iframe>`;
   w.style.display = tab === 'lab' ? 'block' : 'none';
 }
-function go(t) { tab = t; LS.set('acTab', t); sendMsg = ''; render(); window.scrollTo(0, 0); if (t === 'td') tdLoad(); if (t === 'sx') loadSx(); if (t === 'msg') loadRq(); if (t === 'ns') loadNs(); if (t === 'cy') loadCy(); if (t === 'nh') loadNh(); if (t === 'pt' || t === 'ppy' || t === 'bb' || t === 'gz' || t === 'wc' || t === 'bk' || t === 'fk' || t === 'cfo' || t === 'cash' || t === 'pay') loadPt(); }
+function go(t) { tab = t; LS.set('acTab', t); sendMsg = ''; render(); window.scrollTo(0, 0); if (t === 'td') tdLoad(); if (t === 'sx') loadSx(); if (t === 'msg') loadRq(); if (t === 'ns') loadNs(); if (t === 'cy') loadCy(); if (t === 'nh') loadNh(); if (t === 'pt' || t === 'ppy' || t === 'rf' || t === 'bb' || t === 'gz' || t === 'wc' || t === 'bk' || t === 'fk' || t === 'cfo' || t === 'cash' || t === 'pay') loadPt(); }
 function ask(t) { const nm = TABS.find(x => x[0] === t)[1]; draft = `【${nm}】`; go('msg'); setTimeout(() => { const e = $('mv'); if (e) { e.focus(); e.setSelectionRange(e.value.length, e.value.length); } }, 50); }
 function render() {
   $('keybox').style.display = 'none'; $('main').style.display = 'block';
@@ -212,6 +212,7 @@ function render() {
   else if (tab === 'nh') h += renderNh();
   else if (tab === 'pt') h += renderPt();
   else if (tab === 'ppy') h += renderPy();
+  else if (tab === 'rf') h += renderRf();
   else if (tab === 'bb') h += renderBb();
   else if (tab === 'gz') h += renderGz();
   else if (tab === 'lab') h += renderLab();
@@ -1062,7 +1063,7 @@ async function loadPt(force) {
     if (d && d.rows) { PT = d; ptErr = ''; LS.set('acpt', JSON.stringify(d)); }
     else ptErr = d && d.error === 'device' ? '这台手机没登记' : '读不到（' + ((d && d.error) || '') + '）';
   } catch (e) { ptErr = '读不到（' + e.message + '）'; }
-  ptBusy = false; if (tab === 'pt' || tab === 'ppy' || tab === 'bb' || tab === 'gz' || tab === 'wc' || tab === 'bk' || tab === 'fk' || tab === 'cfo' || tab === 'cash' || tab === 'pay') render();
+  ptBusy = false; if (tab === 'pt' || tab === 'ppy' || tab === 'rf' || tab === 'bb' || tab === 'gz' || tab === 'wc' || tab === 'bk' || tab === 'fk' || tab === 'cfo' || tab === 'cash' || tab === 'pay') render();
 }
 let ptP = LS.get('ptP', 'm0'), ptFrom = LS.get('ptFrom', ''), ptTo = LS.get('ptTo', '');
 function ptSetP(k) { ptP = k; LS.set('ptP', k); ptStore = ''; render(); }
@@ -1441,6 +1442,43 @@ function renderPy() {
     h += `</div>`;
   }
   h += `<button class="btn sub" onclick="loadPt(1)">🔄 重新读取</button>`;
+  return h;
+}
+
+// ===== 12/16 📋 日报格式核对（K14 会计部 潇潇：「我想看一下每家日报是否格式位置都是一致的」「每天都检查」）=====
+// 电脑 会计部\日报格式核对\每日核对.py 每天 13:40：读 13:00 导出的各店日报，核对本月页＋上月页第 1〜4 行表头和 1 日那一行位置，
+// 和前一天比（🆕 新出现・✓ 已改好），写进「积分对账」同一张表（行 k＝rfh 总头・rfs 每店・rfd 每处不同・rfx 已改好），读 what=pt（不用改后台）。只有栏位和表头，没有金额。
+let rfT = LS.get('rfT', '0');
+function rfGo(k) { rfT = k; LS.set('rfT', k); render(); }
+const RF_TY = { '错位': ['错位', 'p3', '这个项目不在标准那一栏'], '缺栏': ['缺栏', 'p3', '这家表头找不到这个项目'], '多栏': ['多栏', 'p2', '过半数店没有这栏'], '表头空白': ['表头空白', 'p2', '格子还在，名字被删了'], '名字写法不同': ['名字写法不同', 'p2', ''], '名字不同（同一栏）': ['名字写法不同', 'p2', '同一栏，名字不一样'], '表头位置不同': ['表头行位置不同', 'p3', ''], '日子行位置不同': ['表头行位置不同', 'p3', '1 日那一行'] };
+function renderRf() {
+  let h = `<div class="card"><div class="ct">📋 日报格式核对</div><div class="note">各店日报（月度日报，每月一页）的<b>表头第 1〜4 行</b>和<b>1 日那一行的位置</b>，是不是每家都一样。标准＝过半数店的排法。<b>电脑每天 13:40 查一次</b>（用 13:00 导出的日报），本月页＋上月页一起查；和前一天比，新出现的标「🆕 新」，改好了的显示「✓ 已改好」一天。只看栏位和表头，不看数字，也不改店里的日报。</div></div>`;
+  if (!PT) return h + `<div class="card"><div class="note">${ptBusy ? '读取中…' : esc(ptErr || '还没有数据')}</div></div>`;
+  if (ptErr) h += `<div class="miss">${esc(ptErr)}（显示的是上次读到的）</div>`;
+  const rows = PT.rows || [], hd = rows.find(x => x && x.k === 'rfh');
+  if (!hd) return h + '<div class="card"><div class="note">还没有生成（电脑每天 13:40 生成）</div></div>';
+  const tabs = [hd.tab, hd.ptab], t = tabs[rfT === '1' ? 1 : 0], ti = (hd.tabs || {})[t] || {};
+  const sts = rows.filter(x => x && x.k === 'rfs' && x.t === t), dts = rows.filter(x => x && x.k === 'rfd' && x.t === t), fxs = rows.filter(x => x && x.k === 'rfx' && x.t === t);
+  h += `<div class="tabs" style="position:static;margin:0 0 6px;padding:0">${tabs.map((x, i) => `<button class="${t === x ? 'on' : ''}" onclick="rfGo(${jq(String(i))})">${i ? '上月页' : '本月页'} ${esc(x)}</button>`).join('')}</div>`;
+  const bad = sts.filter(x => x.n), err = sts.filter(x => x.n == null), ok = sts.filter(x => x.r === '一致');
+  h += `<div class="card"><div style="font-size:18px;font-weight:700">${String(hd.d) === new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10) ? '今天' : esc(String(hd.d).slice(5))} ${ti.n || sts.length} 本里 <span style="color:${ok.length === sts.length ? 'var(--ok,#166534)' : 'var(--bad)'}">${ok.length} 本一致</span></div>`
+    + `<div class="note" style="margin-top:4px">更新 ${esc(hd.at || '')}・日报导出 ${esc(hd.dl_new || '')}${hd.cmp ? `・和 ${esc(String(hd.cmp).slice(5))} 比` : ''}${ti.base === false ? '（这一页还没有前一天的结果可比，明天起标 🆕／✓）' : ''}・标准：表头第 ${hd.hdr} 行起、1 日在第 ${hd.day} 行、${hd.nstd} 个项目</div></div>`;
+  if (hd.dl_old && hd.dl_old.slice(0, 5) !== String(hd.d).slice(5)) h += `<div class="miss">⚠ 有的店日报是 ${esc(hd.dl_old)} 导出的（今天 13:00 导出可能没跑完），结果可能是旧的</div>`;
+  h += `<div class="kp" style="grid-template-columns:repeat(4,1fr)"><div><b>${ok.length}</b><small>一致</small></div><div class="${bad.length ? 'r' : ''}"><b>${bad.length}</b><small>不一致</small></div><div class="${ti.new ? 'r' : ''}"><b>${ti.new || 0}</b><small>🆕 新出现</small></div><div><b>${ti.fixed || 0}</b><small>✓ 已改好</small></div></div>`;
+  if (bad.length) {
+    bad.sort((a, b) => (b.mk === 'new') - (a.mk === 'new') || dts.filter(x => x.st === b.st && x.nw).length - dts.filter(x => x.st === a.st && x.nw).length || b.n - a.n);
+    h += `<div class="card"><div class="ct">不一致的店（${bad.length} 家）</div>` + bad.map(s => {
+      const L = dts.filter(x => x.st === s.st), nw = L.some(x => x.nw);
+      return `<div style="border-top:1px solid var(--line);padding:8px 0"><b>${esc(s.st)}</b> ${nw ? '<span class="pill p3">🆕 新</span> ' : ''}<small style="color:var(--sub)">${esc(s.r)}${s.pg && s.pg !== t ? '・页名「' + esc(s.pg) + '」' : ''}</small>`
+        + `<table class="ptm" style="margin-top:4px"><tr><th>哪里不一样</th><th>项目</th><th>标准栏→这家</th></tr>`
+        + L.map(x => { const ty = RF_TY[x.ty] || [x.ty, 'p0', '']; return `<tr style="${x.nw ? 'background:#ffedd5' : ''}"><td><span class="pill ${ty[1]}">${esc(ty[0])}</span>${x.nw ? ' 🆕' : ''}</td><td>${esc(x.it)}<small>${esc(x.nt || ty[2])}</small></td><td>${esc(x.sc)} → ${esc(x.mc)}</td></tr>`; }).join('') + `</table></div>`;
+    }).join('') + `</div>`;
+  }
+  const fxSt = [...new Set(fxs.map(x => x.st))];
+  if (fxSt.length) h += `<div class="card"><div class="ct">✓ 已改好（和 ${esc(String(hd.cmp || '').slice(5))} 比，只显示今天）</div>` + fxSt.map(st => `<div style="padding:4px 0"><span class="pill p1">✓ 已改好</span> <b>${esc(st)}</b>${sts.some(x => x.st === st && x.r === '一致') ? '（现在一致）' : ''}<small style="display:block;color:var(--sub)">${fxs.filter(x => x.st === st).map(x => esc((RF_TY[x.ty] || [x.ty])[0] + '：' + x.it + '（' + x.sc + '）')).join('；')}</small></div>`).join('') + `</div>`;
+  if (err.length) h += `<div class="card"><div class="ct">读不到（${err.length} 本）</div>${err.map(x => `<div>${esc(x.st)}：${esc(x.r)}</div>`).join('')}</div>`;
+  h += `<div class="card"><div class="ct">一致的店（${ok.length} 家）</div><div class="note" style="margin-top:0">${ok.map(x => esc(x.st)).join('、')}</div></div>`;
+  h += `<div class="note" style="margin:2px">完整表格（每店表头原文・标准栏位）在电脑 会计部\\日报格式核对\\日报格式核对_YYYYMM.xlsx。</div><button class="btn sub" onclick="loadPt(1)">🔄 重新读取</button> <button class="btn sub" onclick="ask('rf')">💬 对这一页提意见</button>`;
   return h;
 }
 
