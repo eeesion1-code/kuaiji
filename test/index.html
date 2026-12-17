@@ -89,6 +89,14 @@ textarea{min-height:120px;resize:vertical}
 .an{margin:0;padding-left:18px}.an li{margin:4px 0;font-size:14px;line-height:1.65}
 .nw{display:inline-block;font-size:11px;font-weight:700;background:var(--bad);color:#fff;border-radius:6px;padding:0 5px;margin-left:4px;vertical-align:1px}
 .lbov table{width:100%;border-collapse:collapse;font-size:13.5px}.lbov th{font-size:11px;font-weight:400;color:var(--sub);padding:3px 1px;line-height:1.25}.lbov th:first-child,.lbov td:first-child{text-align:left;white-space:nowrap}.lbov td{text-align:center;padding:7px 1px;border-top:1px solid var(--line);cursor:pointer}.lbov td small{display:block;font-size:10px;color:var(--sub)}.lbov td i{color:#d1d5db;font-style:normal}.lbov tr.on td{background:rgba(250,204,21,.12)}.lbov td.dt:first-child{white-space:normal}.lbov td.dt{text-align:left;padding:6px 6px 10px;border-top:0;cursor:default}.lbov td.dt small{display:inline}.lbov .ptsg{margin-top:8px}
+/* 12/17 🪪 在留卡・新人 */
+.zlk{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}.zlk div{background:var(--soft);border-radius:10px;padding:8px 4px;text-align:center;font-size:12px;color:var(--sub);line-height:1.3}.zlk b{display:block;font-size:24px;line-height:1.2;color:var(--ink)}.zlk .r b{color:var(--bad)}.zlk .g b{color:var(--ok)}.zlk .o b{color:var(--warn)}
+.zlt{width:100%;border-collapse:collapse;font-size:15px;table-layout:fixed}.zlt th{font-size:12px;font-weight:400;color:var(--sub);padding:4px 2px;line-height:1.3}.zlt th:first-child,.zlt td:first-child{text-align:left;width:32%}.zlt td{border-top:1px solid var(--line);padding:11px 2px;text-align:center}.zlt tr{cursor:pointer}.zlt tr.on td{background:var(--soft)}.zlt td.r{color:var(--bad);font-weight:700}.zlt td.o{color:var(--warn);font-weight:700}.zlt td.g{color:var(--ok)}
+.zls{padding:4px 0 10px}.zlb{color:var(--bad);font-size:14px;margin-top:3px;line-height:1.5}.zly{color:var(--warn);font-size:13.5px;margin-top:3px;line-height:1.5}.it .nm small{font-weight:400;font-size:12px;color:var(--sub);margin-left:8px}
+.zlbt{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.zlbt button{flex:1 0 auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 12px;font:inherit;font-size:14.5px;font-weight:600}.zlbt button.p{background:var(--brand);border-color:var(--brand);color:#fff}
+.zlck{display:inline-block!important;width:20px!important;height:20px;margin:0 8px 0 0!important;vertical-align:-4px}
+.zlcan{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}.zlcan button{padding:13px 4px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-weight:700}.zlcan .y{background:#16a34a;border-color:#16a34a;color:#fff}.zlcan .n{background:#dc2626;border-color:#dc2626;color:#fff}
+.zlh{background:var(--soft);border-radius:8px;padding:7px 10px;font-size:13.5px;margin-top:6px;line-height:1.5}.zlfm{border-top:1px dashed var(--line);margin-top:10px}
 </style>
 </head>
 <body>
@@ -145,7 +153,7 @@ const PVAC = IN_KZ && LS.get('asRole', '') === 'ac';
 function exitPreview() { ['asRole', 'asStaff', 'last', 'acrq'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); location.href = './'; }
 const api = q => fetch(API + '?fmt=json' + q + '&k=' + encodeURIComponent(K) + '&dv=' + DV + '&ua=' + encodeURIComponent(DVUA) + (PVAC ? '&as=ac' : ''), { cache: 'no-store' }).then(r => r.json());
 
-const TABS = [['sx', '📋 事项汇报'], ['td', '📅 潇潇课长'], ['cfo', '👔 CFO 每周确认'], ['ns', '💴 取消料'], ['cy', '🔎 当月预估表异常'], ['nh', '📷 纳品书异常'], ['pt', '🎫 积分对账'], ['ppy', '💳 PayPay 核对'], ['rf', '📋 日报格式核对'], ['bb', '🎁 BB 费用'], ['gz', '💰 工资・社内对账'], ['lab', '👷 人工'], ['fk', '💸 付款闭环'], ['bk', '🏦 会计入力银行数校对'], ['msg', '💡 提需求'], ['cash', '资金余额'], ['pay', '要付的钱'], ['pl', '月度损益']];   // 11/19 用户：「没有提需求这个键」——第 5 个在手机上被挤到右边看不见 → 放第 2 个，标签换行全部看得到
+const TABS = [['sx', '📋 事项汇报'], ['td', '📅 潇潇课长'], ['zl', '🪪 在留卡・新人'], ['cfo', '👔 CFO 每周确认'], ['ns', '💴 取消料'], ['cy', '🔎 当月预估表异常'], ['nh', '📷 纳品书异常'], ['pt', '🎫 积分对账'], ['ppy', '💳 PayPay 核对'], ['rf', '📋 日报格式核对'], ['bb', '🎁 BB 费用'], ['gz', '💰 工资・社内对账'], ['lab', '👷 人工'], ['fk', '💸 付款闭环'], ['bk', '🏦 会计入力银行数校对'], ['msg', '💡 提需求'], ['cash', '资金余额'], ['pay', '要付的钱'], ['pl', '月度损益']];   // 11/19 用户：「没有提需求这个键」——第 5 个在手机上被挤到右边看不见 → 放第 2 个，标签换行全部看得到
 const INFO = {
   cash: ['各公司银行・现金余额，这个月进了多少、出了多少。', 'Google Drive「11家流水」整理出来的现金流（残高）表。'],
   pay: ['请求书・信用卡要付的钱：哪天付、付多少，快到期的标出来。', '公司档案里的请求书、信用卡明细。'],
@@ -186,6 +194,7 @@ async function load() {
   if (tab === 'ns') loadNs();
   if (tab === 'cy') loadCy();
   if (tab === 'nh') loadNh();
+  if (tab === 'zl') loadZl();
   if (tab === 'pt' || tab === 'ppy' || tab === 'rf' || tab === 'bb' || tab === 'gz' || tab === 'wc' || tab === 'bk' || tab === 'fk' || tab === 'cfo' || tab === 'cash' || tab === 'pay') loadPt();
 }
 // 11/28 用户：「这一块人工（空桌一览・集团总营业额的「人工」），也要显示到会计部 APP 按键这」「营业额不能看」「是复制过去，不是搬过去」
@@ -197,7 +206,7 @@ function labShow() {
   if (tab === 'lab' && !w.firstChild) w.innerHTML = `<iframe src="https://eeesion1-code.github.io/kongzhuo/?ac=1" title="人工" style="width:100%;height:calc(100vh - 150px);min-height:560px;border:1px solid var(--line);border-radius:12px;background:var(--card)"></iframe>`;
   w.style.display = tab === 'lab' ? 'block' : 'none';
 }
-function go(t) { tab = t; LS.set('acTab', t); sendMsg = ''; render(); window.scrollTo(0, 0); if (t === 'td') tdLoad(); if (t === 'sx') loadSx(); if (t === 'msg') loadRq(); if (t === 'ns') loadNs(); if (t === 'cy') loadCy(); if (t === 'nh') loadNh(); if (t === 'pt' || t === 'ppy' || t === 'rf' || t === 'bb' || t === 'gz' || t === 'wc' || t === 'bk' || t === 'fk' || t === 'cfo' || t === 'cash' || t === 'pay') loadPt(); }
+function go(t) { tab = t; LS.set('acTab', t); sendMsg = ''; render(); window.scrollTo(0, 0); if (t === 'td') tdLoad(); if (t === 'sx') loadSx(); if (t === 'msg') loadRq(); if (t === 'ns') loadNs(); if (t === 'cy') loadCy(); if (t === 'nh') loadNh(); if (t === 'zl') loadZl(); if (t === 'pt' || t === 'ppy' || t === 'rf' || t === 'bb' || t === 'gz' || t === 'wc' || t === 'bk' || t === 'fk' || t === 'cfo' || t === 'cash' || t === 'pay') loadPt(); }
 function ask(t) { const nm = TABS.find(x => x[0] === t)[1]; draft = `【${nm}】`; go('msg'); setTimeout(() => { const e = $('mv'); if (e) { e.focus(); e.setSelectionRange(e.value.length, e.value.length); } }, 50); }
 function render() {
   $('keybox').style.display = 'none'; $('main').style.display = 'block';
@@ -210,6 +219,7 @@ function render() {
   else if (tab === 'ns') h += renderNs();
   else if (tab === 'cy') h += renderCy();
   else if (tab === 'nh') h += renderNh();
+  else if (tab === 'zl') h += renderZl();
   else if (tab === 'pt') h += renderPt();
   else if (tab === 'ppy') h += renderPy();
   else if (tab === 'rf') h += renderRf();
@@ -228,7 +238,7 @@ function render() {
       + `<div class="card"><div class="ct">接上以后这里显示</div><div class="note">${what}</div><div class="ct" style="margin-top:10px">数据从哪里来</div><div class="note">${src}</div>`
       + `<button class="btn sub" onclick="ask(${jq(tab)})">💬 对这一页提意见</button></div>`;
   }
-  $('body').innerHTML = h; labShow();
+  $('body').innerHTML = h; labShow(); $('tabs').style.position = tab === 'zl' ? 'static' : '';   /* 12/17 在留卡页要往下看很多人，标签不固定在上面挡着 */
   $('foot').innerHTML = `只有会计部密码和股东密码看得到。<br><a onclick="changeKey()">🔑 换密码</a>　版本 ${APPV.replace('kuaiji-v', '')}`;
 }
 
@@ -320,6 +330,156 @@ function renderLbOv() {
       + (dn ? `<a onclick="lbDo(1)" style="color:var(--sub);font-size:13px;cursor:pointer">撤销签名</a>` : '') + `<div id="lbm">${lbMsg}</div></td></tr>`;
   });
   return h + `</table><div class="note" style="margin:6px 0 0">🔴 开门了但没人打卡／考勤机没连上　🟡 缺卡（只打了一次）・超过 14 小时或不到 1 小时・机子刚断　✅ 已签名　· 没问题。「人件费率」＝那天超过本店罚线的店数（周一〜四平时就偏高，参考）。「考勤机断网」＝电脑 10〜24 点每 15 分钟实时查到的（连续约 30 分钟没连上才记；早上 6 点的打卡日报是另外查的）。${old ? `最近 7 天没问题、更早还没签名的 ${old} 条不列在这里。` : ''}打卡每天早上 6 点多更新（${esc(String(hd.at).slice(5))}）。</div></div>`;
+}
+
+// ===== 12/17 🪪 在留卡・新人 =====
+// 股东：「在会计部APP里面做一个员工的在留卡异常分析，每一家店铺需要对方的在留卡和履历书的时候我们才能发工资」
+//   「每家店铺新添加的人需要名字，生日年月，性别，住所，什么签证，可以不可以做。这个只能会计部确认」
+// 名单：电脑 会计部\在留卡核对\在留卡核对.py（指纹打卡的人 × KA 在留卡表・社员名簿）。后台 what=zl（会计部・股东密码能看）、POST what=zldo（只有会计部密码）。
+// 员工个人资料：不存在手机里（不用 LS），写的时候用 POST，不放网址。
+let ZL = null, zlBusy = false, zlErr = '', zlV = 's', zlOpen = '', zlF = null, zlMsg = '', zlSaving = false, zlCk = {}, zlOnly = true;
+const ZL_VISA = ['留学', '家族滞在', '永住者', '日本人の配偶者等', '永住者の配偶者等', '定住者', '日本人', '特定技能1号', '技能', '技術・人文知識・国際業務', '特定活動', '経営・管理', '短期滞在', '其他'];
+async function loadZl(force) {
+  if (zlBusy || (ZL && !force)) return; zlBusy = true; zlErr = '';
+  if (tab === 'zl') render();
+  try { const d = await api('&what=zl'); if (d.error) throw new Error(d.error === 'owner' ? '这个密码不能看' : d.error); if (!d.rows) throw new Error('后台没有回数据'); ZL = d; }
+  catch (e) { zlErr = e.message; }
+  zlBusy = false; if (tab === 'zl') render();
+}
+const zlToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+const zlDays = e => Math.round((Date.parse(e) - Date.parse(zlToday())) / 864e5);
+function zlHint(v) {
+  v = String(v || '');
+  if (!v) return '';
+  if (/短期/.test(v)) return '短期滞在不可以工作';
+  if (/日本人$|日籍|永住|定住|配偶|日配|永配/.test(v)) return '没有工作限制，什么工作都可以做';
+  if (/留学|家族/.test(v)) return '要有「資格外活動許可」（看卡背面），而且每周 28 小时以内';
+  if (/特定技能/.test(v)) return '只能在许可的公司和工作范围里做';
+  if (/特定活/.test(v)) return '要看护照里的「指定書」写了能不能工作';
+  if (/技能/.test(v)) return '只能做许可的工作（例：中国料理的厨师）';
+  if (/技術|技术|人文|国際|国际/.test(v)) return '一般不能做店里接客・厨房，先问行政書士';
+  return '看卡上「就労制限の有無」写了什么';
+}
+// 一个人现在的样子：r 红（没齐）・y 黄（提醒）・d 在留卡资料齐了・res 履历书・ok 全齐
+function zlSt(x) {
+  const R = (ZL.R || {})[x.id] || {}, I = R.info, s = R.same && (x.sus || []).find(q => q.nm === R.same[0]), B = I ? { v: I.v, e: I.e || '', src: '会计部确认' } : s ? Object.assign({}, s, { src: s.src + '「' + s.nm + '」' }) : x.src ? x : null;
+  const r = [], y = [];
+  if (I && I.can === '不可以') r.push('会计部确认：不可以做');
+  if (!B) r.push(x.sus ? `表里有「${x.sus.map(q => q.nm).join('」「')}」，名字差一点，是不是同一个人？` : '没有在留卡资料');
+  else {
+    const jp = /^日本人$|^日籍/.test(B.v || ''), n = B.e ? zlDays(B.e) : null, up = !I && (B.up || 0);
+    if (!B.v) r.push('签证种类没写');
+    else if (!jp && !B.e) r.push(B.er ? `期限看不懂：${B.er}` : '在留期限没写');
+    if (n != null && n < 0) (I && I.can === '可以' && I.t.slice(0, 10).replace(/\//g, '-') > B.e ? y : r).push(`在留卡过期 ${-n} 天${up ? '（表里写更新中）' : ''}`);
+    else if (n != null && n <= 60) y.push(`还有 ${n} 天到期`);
+    if (/那页/.test(B.src || '')) y.push(`资料来自${B.src}，请看是不是同一个人`);
+  }
+  const nw = !!x.new && !I;
+  if (nw) r.push('新人，资料要会计部确认');
+  return { R, I, B, s, r, y, nw, bad: r.length > 0, res: R.res, ok: !r.length && !!R.res };
+}
+const zlP = () => ZL.rows.filter(x => x.k === 'p').map(x => Object.assign({ S: zlSt(x) }, x));
+function zlSet(k, v) { zlF[k] = v; if (k === 'v' || k === 'can') render(); }
+function zlGo(v) { zlV = v; zlF = null; zlMsg = ''; render(); }
+function zlTog(s) { zlOpen = zlOpen === s ? '' : s; zlF = null; zlMsg = ''; zlCk = {}; render(); }
+function zlEdit(id) {
+  if (zlF && zlF.id === id) { zlF = null; render(); return; }
+  const x = ZL.rows.find(q => q.id === id), S = zlSt(x), b = S.I || {}, c = S.s || {}, e = S.B || {}, v = String(e.v || '');
+  zlF = { id, isNew: !!x.new, nm: b.nm || x.nm, st: x.st, bd: b.bd || x.b || c.b || '', sex: b.sex || (/男/.test(x.s) ? '男' : /女/.test(x.s) ? '女' : ''), ad: b.ad || x.a || c.a || '', v: v, e: e.e || '', can: b.can || '', note: b.note || '' };
+  zlMsg = ''; render();
+}
+function zlAdd() { zlF = { id: '', isNew: true, nm: '', st: '', bd: '', sex: '', ad: '', v: '', e: '', can: '', note: '' }; zlMsg = ''; render(); }
+async function zlPost(act, ids, v, done) {
+  if (zlSaving) return;
+  const who = (($('zlw') || {}).value || LS.get('acWho', '') || '').trim();
+  if (!who) { zlMsg = '<div class="err">请先在最上面写你的名字</div>'; render(); return; }
+  LS.set('acWho', who); zlSaving = true; zlMsg = '<div class="note">保存中…</div>'; render();
+  try {
+    for (let i = 0; i < Math.max(1, ids.length); i += 50) {
+      const d = await fetch(API, { method: 'POST', body: JSON.stringify({ what: 'zldo', k: K, dv: DV, ua: DVUA, act, ids: ids.slice(i, i + 50), v, who, isNew: v && v.isNew ? 1 : 0 }) }).then(r => r.json());
+      if (d.error) throw new Error(d.error === 'device' ? '这台手机没登记' : d.error === 'key' ? '密码不对' : d.error);
+      if (!d.rows) throw new Error('后台没有回数据');
+      ZL = d;
+    }
+    zlMsg = `<div class="ok">✓ ${done}</div>`; zlF = null; zlCk = {};
+  } catch (e) { zlMsg = `<div class="err">没保存：${esc(e.message)}</div>`; }
+  zlSaving = false; render();
+}
+function zlSave() {
+  const f = zlF, jp = /^日本人$/.test(f.v), e = [];
+  if (!f.nm) e.push('名字'); if (!f.st) e.push('店铺');
+  if (f.isNew) { if (!f.bd) e.push('生日'); if (!f.sex) e.push('性别'); if (!f.ad) e.push('住所'); }
+  if (!f.v) e.push('签证种类'); if (!jp && !f.e) e.push('在留期限'); if (!f.can) e.push('可以做／不可以做');
+  if (e.length) { zlMsg = `<div class="err">还没写：${e.join('、')}</div>`; render(); return; }
+  if (f.can === '可以' && f.e && zlDays(f.e) < 0 && !f.note) { zlMsg = '<div class="err">卡已经过期还选「可以做」，请在备注写原因（例：更新申请中，看过申请受付票）</div>'; render(); return; }
+  zlPost(f.id ? 'info' : 'add', f.id ? [f.id] : [], f, `${f.nm}：已确认「${f.can}做」`);
+}
+function zlForm() {
+  const f = zlF, I = (k, l, t, ph) => `<label>${l}<input type="${t || 'text'}" value="${esc(f[k])}" placeholder="${ph || ''}" ${t === 'date' ? 'max="2099-12-31" ' : ''}oninput="zlF.${k}=this.value"></label>`;
+  const S = (k, l, O) => `<label>${l}<select onchange="zlSet('${k}',this.value)"><option value="">请选…</option>${O.map(o => `<option${o === f[k] ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
+  const vs = !f.v || ZL_VISA.indexOf(f.v) >= 0 ? ZL_VISA : [f.v].concat(ZL_VISA), st = [...new Set(ZL.rows.filter(x => x.k === 'p').map(x => x.st))].sort();
+  return `<div class="fm zlfm">` + (f.id ? '' : S('st', '店铺', st)) + I('nm', '名字（照在留卡写）')
+    + (f.isNew ? I('bd', '生年月日', 'date') + S('sex', '性别', ['男', '女']) + I('ad', '住所', '', '看在留卡，搬过家看背面') : '')
+    + S('v', '什么签证（在留資格）', vs) + (f.v ? `<div class="zlh">💡 ${esc(zlHint(f.v))}</div>` : '') + (f.v === '日本人' ? '' : I('e', '在留期限', 'date'))
+    + `<label>可以不可以做</label><div class="zlcan"><button class="${f.can === '可以' ? 'y' : ''}" onclick="zlSet('can','可以')">⭕ 可以做</button><button class="${f.can === '不可以' ? 'n' : ''}" onclick="zlSet('can','不可以')">❌ 不可以做</button></div>`
+    + I('note', '备注（可以不写）') + `<button class="btn" onclick="zlSave()"${zlSaving ? ' disabled' : ''}>✅ 会计部确认，保存</button><button class="btn sub" onclick="zlF=null;zlMsg='';render()">取消</button>${zlMsg}</div>`;
+}
+function zlCard(x, can) {
+  const S = x.S, B = S.B || {}, I = S.I, on = zlF && zlF.id === x.id;
+  const line = [B.v, B.e ? `到 ${B.e.replace(/-/g, '/')}` : ''].filter(Boolean).join('　');
+  let h = `<div class="it ${S.r.length ? 'cr' : S.y.length || !S.res ? 'cyy' : 'sg'}"><div class="nm">${can && !S.res ? `<input type="checkbox" class="zlck" ${zlCk[x.id] ? 'checked' : ''} onchange="zlCk[${jq(x.id)}]=this.checked;zlBtn()">` : ''}${esc(x.nm)}${x.new ? '<span class="nw">新人</span>' : ''}<small>${x.man ? '手动加的' : x.n1 || x.n2 ? `${+ZL.rows[0].m1.slice(5)}月打卡 ${x.n1} 天${ZL.rows[0].m2 !== ZL.rows[0].m1 ? `・${+ZL.rows[0].m2.slice(5)}月 ${x.n2} 天` : ''}` : ''}${x.new && x.f ? `・${edMD(x.f)} 第一次` : ''}</small></div>`;
+  h += S.r.map(t => `<div class="zlb">🔴 ${esc(t)}</div>`).join('') + S.y.map(t => `<div class="zly">🟡 ${esc(t)}</div>`).join('');
+  if (line) h += `<div class="dl">🪪 ${esc(line)}</div>`;
+  if (I && x.new) h += `<div class="dl">${esc([I.bd && I.bd.replace(/-/g, '/') + ' 生', I.sex, I.ad].filter(Boolean).join('　'))}</div>`;
+  if (I) h += `<div class="sgd">${I.can === '可以' ? '⭕ 可以做' : '❌ 不可以做'}（${esc(I.w)} ${esc(I.t.slice(5))}）${I.note ? `<br>备注：${esc(I.note)}` : ''}${can ? `<a onclick="zlPost('${x.man ? 'del' : 'uninfo'}',[${jq(x.id)}],{},'已撤销')">撤销</a>` : ''}</div>`;
+  if (S.s && !I) h += `<div class="sgd">和「${esc(S.s.nm)}」是同一个人（${esc(S.R.same[1])} ${esc(S.R.same[2].slice(5))}）${can ? `<a onclick="zlPost('unsame',[${jq(x.id)}],{},'已撤销')">撤销</a>` : ''}</div>`;
+  const pf = x.pf || {}; if (pf.c || pf.r) h += `<div class="dl">📎 文件夹里已放：${[pf.c && `在留卡（${esc(pf.c)}）`, pf.r && `履历书（${esc(pf.r)}）`].filter(Boolean).join('、')}</div>`;
+  h += `<div class="dl">📄 履历书：${S.res ? `✅ 有（${esc(S.res[0])} ${esc(S.res[1].slice(5))}）${can ? `　<a onclick="zlPost('unres',[${jq(x.id)}],{},'已撤销')">撤销</a>` : ''}` : '<b>还没确认</b>'}</div>`;
+  if (can) {
+    h += '<div class="zlbt">';
+    if (!S.B && x.sus) h += x.sus.map(q => `<button onclick="zlPost('same',[${jq(x.id)}],{as:${jq(q.nm)}},'已记住是同一个人')">就是「${esc(q.nm)}」</button>`).join('');
+    h += `<button class="${S.r.length ? 'p' : ''}" onclick="zlEdit(${jq(x.id)})">${on ? '收起' : x.new && !I ? '填新人资料' : I ? '改资料' : S.r.length ? '看过卡，填资料' : '改资料'}</button>` + (S.res ? '' : `<button onclick="zlPost('res',[${jq(x.id)}],{},'履历书已确认')">履历书有了</button>`) + '</div>';
+  }
+  return h + (on ? zlForm() : '') + '</div>';
+}
+function zlBtn() { const n = Object.keys(zlCk).filter(k => zlCk[k]).length, b = $('zlall'); if (b) { b.disabled = !n; b.textContent = n ? `✅ 打勾的 ${n} 人：履历书有了` : '先在名字前面打勾'; } }
+function zlAllCk(ids) { const all = ids.every(i => zlCk[i]); zlCk = {}; if (!all) ids.forEach(i => { zlCk[i] = true; }); render(); }
+function renderZl() {
+  if (!ZL) return zlErr ? `<div class="miss">读不到：${esc(zlErr)}</div><button class="btn sub" onclick="loadZl(true)">再读一次</button>` : '<div class="note">读取中…</div>';
+  const H = ZL.rows[0] || {}; if (H.k !== 'h') return '<div class="miss">电脑还没有传名单</div>';
+  const P = zlP(), can = !!ZL.can, m = +H.m1.slice(5), n = f => P.filter(f).length, nw = P.filter(x => x.new), wait = nw.filter(x => !x.S.I);
+  let h = `<div class="card"><div class="ct">发 ${m} 月工资前：在留卡・履历书齐了没有</div><div class="zlk"><div><b>${P.length}</b>人</div><div class="g"><b>${n(x => x.S.ok)}</b>都齐了</div><div class="r"><b>${n(x => x.S.bad)}</b>在留卡有问题</div><div class="o"><b>${n(x => !x.S.res)}</b>履历书没确认</div></div>`
+    + (can ? `<input id="zlw" value="${esc(LS.get('acWho', ''))}" placeholder="你的名字（确认时会记下来）" onchange="LS.set('acWho',this.value.trim())">` : '<div class="note">🔒 这里只能看。确认只有会计部密码能做。</div>') + (zlF ? '' : zlMsg) + '</div>';
+  const bad = Object.keys(H.bad || {});
+  if (bad.length) h += `<div class="miss">⚠ ${bad.map(esc).join('、')}：考勤机最近常没连上，名单可能少人，发工资前请跟店里对一次人数。</div>`;
+  if ((H.why || []).length) h += `<div class="miss">${H.why.map(esc).join('<br>')}</div>`;
+  if (/^https:\/\/drive\.google\.com\//.test(H.url || '')) h += `<a class="btn sub" style="text-align:center;text-decoration:none" href="${esc(H.url)}" target="_blank" rel="noopener">📂 打开「在留卡履历书」文件夹（每家店・每个月，放 PDF 或照片）</a>`;
+  h += `<div class="seg2"><button class="${zlV === 's' ? 'on' : ''}" onclick="zlGo('s')">🏠 每家店检查</button><button class="${zlV === 'n' ? 'on' : ''}" onclick="zlGo('n')">🆕 新人 ${wait.length ? `还有 ${wait.length} 人` : '都确认了'}</button></div>`;
+  const sts = [...new Set(P.map(x => x.st))];
+  if (zlV === 's') {
+    const c = (s, f) => P.filter(x => x.st === s && f(x)).length;
+    sts.sort((a, b) => c(b, x => x.S.bad) - c(a, x => x.S.bad) || (a < b ? -1 : 1));
+    h += '<div class="card"><table class="zlt"><tr><th>店</th><th>人数</th><th>在留卡<br>有问题</th><th>履历书<br>没确认</th><th>都齐了</th></tr>';
+    sts.forEach(s => {
+      const L = P.filter(x => x.st === s), b = L.filter(x => x.S.bad).length, q = L.filter(x => !x.S.res).length, k = L.filter(x => x.S.ok).length;
+      h += `<tr class="${zlOpen === s ? 'on' : ''}" onclick="zlTog(${jq(s)})"><td><b>${esc(s)}</b> ${zlOpen === s ? '▴' : '▾'}</td><td>${L.length}</td><td class="${b ? 'r' : 'g'}">${b || '✓'}</td><td class="${q ? 'o' : 'g'}">${q || '✓'}</td><td>${k === L.length ? '✅' : k}</td></tr>`;
+      if (zlOpen !== s) return;
+      const V = zlOnly ? L.filter(x => !x.S.ok) : L, ids = V.filter(x => !x.S.res).map(x => x.id);
+      V.sort((a, b2) => b2.S.r.length - a.S.r.length);
+      h += `</table><div class="zls"><div class="zlbt"><button onclick="zlOnly=!zlOnly;render()">${zlOnly ? `只看没齐的（${V.length}）・点这里看全部` : '看全部中・点这里只看没齐的'}</button>${can && ids.length ? `<button onclick='zlAllCk(${esc(JSON.stringify(ids)).replace(/'/g, '&#39;')})'>全部打勾／取消</button>` : ''}</div>`
+        + (can && ids.length ? `<button class="btn" id="zlall" onclick="zlPost('res',Object.keys(zlCk).filter(k=>zlCk[k]),{},'履历书已确认')"${Object.keys(zlCk).some(k => zlCk[k]) ? '' : ' disabled'}>${Object.keys(zlCk).some(k => zlCk[k]) ? `✅ 打勾的 ${Object.keys(zlCk).filter(k => zlCk[k]).length} 人：履历书有了` : '先在名字前面打勾'}</button>` : '')
+        + ((H.un || {})[s] ? `<div class="miss">📎 文件夹里有 ${H.un[s].length} 个文件认不出是谁（文件名请写「名字_在留卡」或「名字_履历书」）：${H.un[s].map(esc).join('、')}</div>` : '')
+        + (V.length ? V.map(x => zlCard(x, can)).join('') : '<div class="ok">✅ 这家店都齐了</div>') + '</div><table class="zlt">';
+    });
+    h += '</table></div>';
+  } else {
+    h += `<div class="note" style="margin:0 2px 6px">新来的人要写全 6 项：名字・生日・性别・住所・什么签证・可以不可以做。${can ? '' : '由会计部填写确认。'}</div>` + (can ? (zlF && !zlF.id ? `<div class="it">${zlForm()}</div>` : `<button class="btn sub" onclick="zlAdd()">＋ 名单里没有的新人，手动加</button>`) : '');
+    const G = sts.map(s => [s, wait.filter(x => x.st === s)]).filter(x => x[1].length).sort((a, b) => b[1].length - a[1].length), dn = nw.filter(x => x.S.I);
+    G.forEach(([s, L]) => { h += `<div class="grp">${esc(s)}　还有 ${L.length} 人</div>` + L.map(x => zlCard(x, can)).join(''); });
+    if (!wait.length) h += '<div class="ok">✅ 新人都确认了</div>';
+    if (dn.length) h += `<details><summary class="grp">已确认的新人 ${dn.length}</summary>${dn.map(x => zlCard(x, can)).join('')}</details>`;
+  }
+  return h + `<div class="note" style="margin-top:8px">名单＝指纹打卡 ${m} 月${H.m2 !== H.m1 ? `・${+H.m2.slice(5)} 月` : ''}打过卡的人（三幸園没有打卡，照在留卡表列）。在留卡资料＝KA 云端「各店铺兼职信息_在留卡」（${esc(H.card.slice(5))} 存的）和社员名簿。电脑 ${esc(H.at.slice(5))} 核对。新人＝11/1 以后第一次打卡，而且 10 月工资表里没有的人。在这里填的资料只存在 APP 后台，不会改 KA 的表。</div>`;
 }
 
 function tdLoad(force) { loadCy(force); loadNh(force); loadPt(force); loadNs(force); tdWait(); }
