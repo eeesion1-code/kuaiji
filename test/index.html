@@ -13,8 +13,8 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <style>
-:root{--bg:#f5f6f8;--card:#fff;--ink:#16181d;--sub:#6b7280;--line:#e5e7eb;--soft:#f0f1f4;--brand:#6d28d9;--warnbg:#fef3c7;--warn:#78350f;--ok:#15803d;--bad:#dc2626}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#181b21;--ink:#eceef2;--sub:#9aa1ad;--line:#2a2e36;--soft:#22262e;--brand:#8b5cf6;--warnbg:#3a2f12;--warn:#fde68a}}
+:root{--bg:#f5f6f8;--card:#fff;--ink:#16181d;--sub:#6b7280;--line:#e5e7eb;--soft:#f0f1f4;--brand:#6d28d9;--warnbg:#fef3c7;--warn:#78350f;--ok:#15803d;--bad:#dc2626;--hlr:#fbefe8;--hlo:#f9f5f0;--hly:#f9f6e8;--redbg:#fbf1f1;--p1b:#e9f5ec;--p1c:#166534;--p2b:#f8f0dc;--p2c:#8a4a12;--p3b:#f8e9e9;--p3c:#962626}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#181b21;--ink:#eceef2;--sub:#9aa1ad;--line:#2a2e36;--soft:#22262e;--brand:#8b5cf6;--warnbg:#3a2f12;--warn:#fde68a;--hlr:#35261e;--hlo:#2a2520;--hly:#2e2b1c;--redbg:#33201f;--p1b:#1c3326;--p1c:#9fdcb3;--p2b:#3a3018;--p2c:#f2d58a;--p3b:#3d2224;--p3c:#f4aaaa}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Hiragino Sans","PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;-webkit-text-size-adjust:100%}
 .wrap{max-width:720px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom))}
@@ -60,7 +60,7 @@ textarea{min-height:120px;resize:vertical}
 .bt3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px}.bt3 button{padding:12px 4px;border:0;border-radius:10px;font:inherit;font-size:15.5px;font-weight:700;color:#fff}
 .bt3 .b1{background:#16a34a}.bt3 .b2{background:#d97706}.bt3 .b3{background:#dc2626}.bt3 button.cur{outline:3px solid var(--ink);outline-offset:1px}.bt3 button:disabled{opacity:.5}
 .stk{margin-top:8px}.stk input{margin-top:0}.stk .btn{margin-top:6px;background:#dc2626}
-.pill{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:1px 8px}.p1{background:#dcfce7;color:#166534}.p2{background:#fef3c7;color:#92400e}.p3{background:#fee2e2;color:#991b1b}.p0{background:var(--soft);color:var(--sub)}
+.pill{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:1px 8px}.p1{background:var(--p1b);color:var(--p1c)}.p2{background:var(--p2b);color:var(--p2c)}.p3{background:var(--p3b);color:var(--p3c)}.p0{background:var(--soft);color:var(--sub)}
 .kp{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0}.kp div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center}.kp b{display:block;font-size:22px;line-height:1.2}.kp small{font-size:12px;color:var(--sub)}.kp .r b{color:var(--bad)}
 .row{border-top:1px solid var(--line);padding:8px 0;font-size:14px;line-height:1.5}.row:first-of-type{border-top:0}.row small{color:var(--sub)}.row .kd{color:var(--bad);font-weight:600}
 .bar{height:8px;background:var(--soft);border-radius:4px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--brand)}
@@ -262,7 +262,7 @@ function renderKd() {
   const k = ((PT && PT.rows) || []).find(x => x && x.k === 'lbk'); if (!k) return '';
   const on = k.on || [], hr = new Date(Date.now() + 9 * 3600e3).getUTCHours(), stale = k.at && hr >= 11 && Date.now() - kdT(k.at) > 4 * 3600e3;
   let h = '';
-  if (on.length) h += `<div class="card" id="kdbar" style="border:2px solid var(--bad);background:#fef2f2"><div class="ct" style="color:var(--bad)">🔴 考勤机现在没连上 ${on.length} 台（实时监控）</div>`
+  if (on.length) h += `<div class="card" id="kdbar" style="border:2px solid var(--bad);background:var(--redbg)"><div class="ct" style="color:var(--bad)">🔴 考勤机现在没连上 ${on.length} 台（实时监控）</div>`
     + on.map(x => `<div class="dl">・${esc(kdLine(x))}</div>`).join('')
     + `<div class="note" style="margin:6px 0 0">没连上＝打了卡也传不上后台，请店里看看网线・Wi-Fi・电源。电脑 10:00〜24:00 每 15 分钟查，连续 2 次（约 30 分钟）没连上才算断；连回来这里自动消失。每次断网在下面「👷 人工异常总览」的「考勤机断网」那行记一笔，可以签名。（${esc(kdHM(k.at))} 传上来的）</div></div>`;
   if (k.err) h += `<div class="miss">考勤机实时监控：电脑从 ${esc(kdHM(k.errAt))} 起读不到打卡后台，现在的断网情况可能不准。</div>`;
@@ -414,7 +414,7 @@ function renderTd() {
   D.days.forEach(c => {
     const g = D.G[c] || {};
     h += `<tr style="border-top:1px solid #eee"><td style="padding:5px 2px;white-space:nowrap">${c === D.today ? '<b>今天</b> ' : ''}${edLbl(c)}</td><td style="color:#6b7280">${edCover(c).map(edMD).join('・')}</td>`
-      + ED_PG.map(([k]) => { const e = edCell(g[k], c === D.today), v = c + '|' + k; return `<td style="text-align:center;color:${e.c};font-weight:600;cursor:pointer;${edSel === v ? 'background:#fef3c7;' : ''}" onclick="edPick(${jq(v)})">${e.s}${e.y ? `<br><small style="color:#9ca3af;font-weight:400">${e.y}</small>` : ''}</td>`; }).join('') + '</tr>';
+      + ED_PG.map(([k]) => { const e = edCell(g[k], c === D.today), v = c + '|' + k; return `<td style="text-align:center;color:${e.c};font-weight:600;cursor:pointer;${edSel === v ? 'background:var(--warnbg);' : ''}" onclick="edPick(${jq(v)})">${e.s}${e.y ? `<br><small style="color:#9ca3af;font-weight:400">${e.y}</small>` : ''}</td>`; }).join('') + '</tr>';
   });
   h += '</table>';
   if (D.old.n) h += `<div class="note" style="margin:6px 2px 0">更早（10 个工作日以前）还没处理：${D.old.n} 条（${ED_PG.filter(p => D.old[p[0]]).map(p => p[1] + ' ' + D.old[p[0]]).join('、')}）</div>`;
@@ -1413,7 +1413,7 @@ function renderPy() {
       h += `<div class="note" style="margin-top:0"><span class="pill ${PY_C[S.stat] || 'p0'}">${esc(S.stat)}</span> ${S.note ? esc(S.note) : ''}${S.err ? ' ' + esc(S.err) : ''}</div><table class="ptm"><tr><th>日</th><th>后台</th><th>月报</th><th>差（后台−月报）</th></tr>`
         + (S.r || []).map((r, i) => {
           const b = S.b ? S.b[i] : null, df = (b != null && r != null && S.stat !== '待确认') ? b - r : null, x = ox.has(i);
-          const bg = df ? (x ? 'background:#fff7ed' : 'background:#ffedd5') : (r == null && b ? 'background:#fef9c3' : '');
+          const bg = df ? (x ? 'background:var(--hlo)' : 'background:var(--hlr)') : (r == null && b ? 'background:var(--hly)' : '');
           const tag = df ? (x ? '跨日互抵' : '不一致') : (r == null ? (b ? '月报没填' : '没填（后台 0）') : (S.stat === '待确认' ? '待确认' : '一致'));
           return `<tr style="${bg}"><td>${dl(i)}</td><td>${n(b)}</td><td>${r == null ? '<span style="color:var(--sub)">空白</span>' : n(r)}</td><td><b>${df ? (df > 0 ? '+' : '') + n(df) : (df === 0 ? '0' : '—')}</b><small>${tag}</small></td></tr>`;
         }).join('') + `</table>`;
@@ -1429,7 +1429,7 @@ function renderPy() {
     L.sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1]));
     const pend = sts.filter(x => x.stat === '待确认');
     h += `<div class="card"><div class="ct">③ 差额明细（${L.length} 条）</div><div class="note" style="margin-top:0">只列不一致和「后台有交易、月报没填」的日子；橙色＝真差额，浅橙＝跨日互抵。</div><table class="ptm"><tr><th>日・店</th><th>后台</th><th>月报</th><th>差</th></tr>`
-      + L.map(([i, st, b, r, df, why]) => `<tr onclick="pyPick(${jq(st)})" style="${df ? (why.startsWith('跨日') ? 'background:#fff7ed' : 'background:#ffedd5') : 'background:#fef9c3'}"><td>${dl(i)} <b>${esc(st)}</b></td><td>${n(b)}</td><td>${r == null ? '空白' : n(r)}</td><td><b>${df ? (df > 0 ? '+' : '') + n(df) : '—'}</b><small>${esc(why)}</small></td></tr>`).join('')
+      + L.map(([i, st, b, r, df, why]) => `<tr onclick="pyPick(${jq(st)})" style="${df ? (why.startsWith('跨日') ? 'background:var(--hlo)' : 'background:var(--hlr)') : 'background:var(--hly)'}"><td>${dl(i)} <b>${esc(st)}</b></td><td>${n(b)}</td><td>${r == null ? '空白' : n(r)}</td><td><b>${df ? (df > 0 ? '+' : '') + n(df) : '—'}</b><small>${esc(why)}</small></td></tr>`).join('')
       + `</table>${pend.length ? `<div class="note">待确认（不算差额）：${pend.map(x => esc(x.st) + ' 月报 ' + n(x.rt)).join('、')}</div>` : ''}</div>`;
   } else if (pySub === 'b') {
     h += `<div class="card"><div class="ct">④ 后台明细（PayPay 后台每家店，点开看每天）</div><table class="ptm gzt"><tr><th style="width:46%">后台店铺</th><th>对应月报</th><th>本月合计</th></tr>`
@@ -1438,7 +1438,7 @@ function renderPy() {
   } else if (pySub === 'r') {
     h += `<div class="card"><div class="ct">⑤ 月报明细（各店月报 PAYPAY 栏原样）</div>${pick}`;
     if (S) h += `<div class="note" style="margin-top:0">位置：${esc(S.pos || '—')}${S.err ? `　<b style="color:var(--bad)">${esc(S.err)}</b>` : ''}</div><table class="ptm"><tr><th>日</th><th>PAYPAY 金额</th><th>原值</th></tr>`
-      + (S.r || []).map((r, i) => `<tr style="${r == null ? 'background:#fef9c3' : ''}"><td>${dl(i)}</td><td>${r == null ? '' : n(r)}</td><td>${r == null ? '空白' : '数值'}</td></tr>`).join('') + `</table>`;
+      + (S.r || []).map((r, i) => `<tr style="${r == null ? 'background:var(--hly)' : ''}"><td>${dl(i)}</td><td>${r == null ? '' : n(r)}</td><td>${r == null ? '空白' : '数值'}</td></tr>`).join('') + `</table>`;
     h += `</div>`;
   }
   h += `<button class="btn sub" onclick="loadPt(1)">🔄 重新读取</button>`;
@@ -1471,7 +1471,7 @@ function renderRf() {
       const L = dts.filter(x => x.st === s.st), nw = L.some(x => x.nw);
       return `<div style="border-top:1px solid var(--line);padding:8px 0"><b>${esc(s.st)}</b> ${nw ? '<span class="pill p3">🆕 新</span> ' : ''}<small style="color:var(--sub)">${esc(s.r)}${s.pg && s.pg !== t ? '・页名「' + esc(s.pg) + '」' : ''}</small>`
         + `<table class="ptm" style="margin-top:4px"><tr><th>哪里不一样</th><th>项目</th><th>标准栏→这家</th></tr>`
-        + L.map(x => { const ty = RF_TY[x.ty] || [x.ty, 'p0', '']; return `<tr style="${x.nw ? 'background:#ffedd5' : ''}"><td><span class="pill ${ty[1]}">${esc(ty[0])}</span>${x.nw ? ' 🆕' : ''}</td><td>${esc(x.it)}<small>${esc(x.nt || ty[2])}</small></td><td>${esc(x.sc)} → ${esc(x.mc)}</td></tr>`; }).join('') + `</table></div>`;
+        + L.map(x => { const ty = RF_TY[x.ty] || [x.ty, 'p0', '']; return `<tr style="${x.nw ? 'background:var(--hlr)' : ''}"><td><span class="pill ${ty[1]}">${esc(ty[0])}</span>${x.nw ? ' 🆕' : ''}</td><td>${esc(x.it)}<small>${esc(x.nt || ty[2])}</small></td><td>${esc(x.sc)} → ${esc(x.mc)}</td></tr>`; }).join('') + `</table></div>`;
     }).join('') + `</div>`;
   }
   const fxSt = [...new Set(fxs.map(x => x.st))];
