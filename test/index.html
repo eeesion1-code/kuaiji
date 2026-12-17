@@ -427,7 +427,7 @@ function zlForm() {
 function zlCard(x, can) {
   const S = x.S, B = S.B || {}, I = S.I, on = zlF && zlF.id === x.id;
   const line = [B.v, B.e ? `到 ${B.e.replace(/-/g, '/')}` : ''].filter(Boolean).join('　');
-  let h = `<div class="it ${S.r.length ? 'cr' : S.y.length || !S.res ? 'cyy' : 'sg'}"><div class="nm">${can && !S.res ? `<input type="checkbox" class="zlck" ${zlCk[x.id] ? 'checked' : ''} onchange="zlCk[${jq(x.id)}]=this.checked;zlBtn()">` : ''}${esc(x.nm)}${x.new ? '<span class="nw">新人</span>' : ''}<small>${x.man ? '手动加的' : x.n1 || x.n2 ? `${+ZL.rows[0].m1.slice(5)}月打卡 ${x.n1} 天${ZL.rows[0].m2 !== ZL.rows[0].m1 ? `・${+ZL.rows[0].m2.slice(5)}月 ${x.n2} 天` : ''}` : ''}${x.new && x.f ? `・${edMD(x.f)} 第一次` : ''}</small></div>`;
+  let h = `<div class="it ${S.r.length ? 'cr' : S.y.length || !S.res ? 'cyy' : 'sg'}"><div class="nm">${can && !S.res && zlV === 's' ? `<input type="checkbox" class="zlck" ${zlCk[x.id] ? 'checked' : ''} onchange="zlCk[${jq(x.id)}]=this.checked;zlBtn()">` : ''}${esc(x.nm)}${x.new ? '<span class="nw">新人</span>' : ''}<small>${x.man ? '手动加的' : x.n1 || x.n2 ? `${+ZL.rows[0].m1.slice(5)}月打卡 ${x.n1} 天${ZL.rows[0].m2 !== ZL.rows[0].m1 ? `・${+ZL.rows[0].m2.slice(5)}月 ${x.n2} 天` : ''}` : ''}${x.new && x.f ? `・${edMD(x.f)} 第一次` : ''}</small></div>`;
   h += S.r.map(t => `<div class="zlb">🔴 ${esc(t)}</div>`).join('') + S.y.map(t => `<div class="zly">🟡 ${esc(t)}</div>`).join('');
   if (line) h += `<div class="dl">🪪 ${esc(line)}</div>`;
   if (I && x.new) h += `<div class="dl">${esc([I.bd && I.bd.replace(/-/g, '/') + ' 生', I.sex, I.ad].filter(Boolean).join('　'))}</div>`;
