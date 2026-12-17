@@ -581,7 +581,8 @@ async function loadRq() {
 async function rqDo(q, okText) {
   sendMsg = ''; rqMsg = '<div class="note">保存中…</div>'; render();   // 上一次的提示先清掉
   try {
-    const d = await api('&what=acreq' + q + '&who=' + encodeURIComponent(LS.get('acWho', '') || (RQ && RQ.owner ? '股东' : '')));
+    const w = LS.get('acWho', '') || (RQ && RQ.owner ? '股东' : '');
+    const d = await api('&what=acreq' + q + '&who=' + encodeURIComponent(/^&act=(add|reply)&/.test(q) ? whoTag(w) : w));
     if (d.error) throw new Error(d.error === 'device' ? '这台手机没登记' : d.error);
     RQ = d; LS.set('acrq', JSON.stringify(d)); rqOpen = ''; rqBack = false; rqMsg = `<div class="ok">✓ ${okText}</div>`;
   } catch (e) { rqMsg = `<div class="err">没保存：${esc(e.message)}</div>`; }
@@ -615,6 +616,90 @@ function upNotice(rows, key, open) {
    Claude 用 act=reply 回（名字 Claude），回完放「要问你」＝等员工；员工再回一句 → 后台回到「新」→ Claude 接着回；解决了标「已上线」＝已解决。后台不用改。 */
 const CHAT_TAG = '【对话】';
 const isChat = r => String(r.v || '').indexOf(CHAT_TAG) === 0;
+/* 12/17 股东：「根据他们的手机识别，把他们的对话框放在最上面，不然要一直往下拉」「追加搜索自己号就能找到自己所有跟你聊的」。
+   认人：① 从这台手机发的，名字后面自动带手机编号（DV 前 6 位，「陈 #527977」，画面上不显示，搜得到）；② 以前没带编号的，按这台手机写过的名字对（「Claude（代 X）」也算 X 的）。
+   后台不用改。后台一次给最近 100 条，再以前的搜不到。 */
+const DV6 = DV.slice(0, 6);
+const whoN = w => String(w || '').replace(/ ?#[0-9a-f]{6}$/, '').trim() || '（没写名字）';
+const whoTag = w => (String(w || '').trim().slice(0, 12) + ' #' + DV6).trim();
+const txN = v => String(v || '').replace(/(\n【补充 [^】]*?) ?#[0-9a-f]{6}】/g, '$1】');
+const meNorm = s => whoN(s).replace(/^Claude（代 ?(.*)）$/, '$1').replace(/\s+/g, '').toLowerCase();
+let fdQ = '', fdKeep = null, meChat = false, meOld = false, meAll = false, otChat = null, otRq = null;
+function meNames() {   // 这台手机写过的名字（改过名字也记得以前的）
+  let L = [];
+  try { L = JSON.parse(LS.get('rqMeNames', '[]')) || []; } catch (e) { L = []; }
+  return L.concat(LS.get('acWho', '')).map(meNorm).filter((x, i, a) => x && x !== '（没写名字）' && a.indexOf(x) === i);
+}
+function meSave(w) {
+  w = String(w || '').trim(); LS.set('acWho', w);
+  if (w) { let L = []; try { L = JSON.parse(LS.get('rqMeNames', '[]')) || []; } catch (e) { L = []; } if (L.indexOf(w) < 0) LS.set('rqMeNames', JSON.stringify(L.concat(w).slice(-8))); }
+}
+function isMine(r) {
+  if (String(r.who || '').endsWith('#' + DV6) || String(r.v || '').indexOf('#' + DV6 + '】') >= 0) return true;
+  const N = meNames(); if (!N.length) return false;
+  const W = [r.who], re = /\n【补充 \S+ \S+ ([^】]*)】/g; let m;
+  while ((m = re.exec(String(r.v || '')))) W.push(m[1]);
+  return W.some(w => N.indexOf(meNorm(w)) >= 0);
+}
+const rqDone = r => r.st === '已上线' || r.st === '不做';
+const rqAsk = r => r.st === '要问你' || r.st === '部门确认中' ? 0 : 1;   // 要自己回的排前面
+function fdHit(r, q) {   // 几个词用空格分开＝都要有；搜编号时那条排第一，后面是提到它的
+  const s = [r.who, txN(r.v), r.note, r.back].join('\n').toLowerCase(), s2 = s.replace(/\s+/g, ''), id = String(r.id).toLowerCase();
+  return q.toLowerCase().split(/\s+/).filter(Boolean).every(t => { t = t.replace(/^#/, ''); return id === t || (t === DV6 && isMine(r)) || (/^[a-z]\d+$/.test(t) ? new RegExp('(^|[^a-z0-9])' + t + '(?!\\d)').test(s) : s2.indexOf(t) >= 0); });
+}
+function fdHtml() {
+  const q = fdQ.trim(); if (!q) return '';
+  const R = (RQ ? RQ.rows || [] : []).filter(r => fdHit(r, q)), ex = R.filter(r => String(r.id).toLowerCase() === q.toLowerCase()), c = R.filter(isChat), o = R.filter(r => !isChat(r)), no = r => ex.indexOf(r) < 0;
+  return `<div class="card" style="border:2px solid var(--brand)"><div class="ct">🔍 找到 ${R.length} 条：对话 ${c.length}・需求 ${o.length}</div>`
+    + (R.length ? '' : '<div class="note">没找到。名字写短一点试试（例「曾」），或用编号（例「K15」）。</div>')
+    + ex.map(r => isChat(r) ? chatHtml(r) : rqRow(r)).join('') + c.filter(no).slice(0, 40).map(chatHtml).join('') + o.filter(no).slice(0, 40).map(rqRow).join('') + (Math.max(c.length, o.length) > 40 ? '<div class="note">太多了，先显示最近的；再加一个词缩小。</div>' : '') + '</div>';
+}
+function fdVals() { const k = {}; document.querySelectorAll('#fdrest input, #fdrest textarea').forEach(e => { if (e.id && e.value) k[e.id] = e.value; }); return k; }
+function fdPut(k) { Object.keys(k || {}).forEach(i => { const e = $(i); if (e && !e.value) e.value = k[i]; }); }
+function fdRe() { const k = fdVals(); render(); fdPut(k); }   // 重画，但写到一半的字留着
+function fdGo(v) {   // 搜的时候只重画结果，输入框不动（中文输入法不会被打断）；写到一半的字先收着，清空搜索再放回来
+  const was = !!fdQ.trim(), now = !!v.trim(); fdQ = v;
+  if (!was && now) { fdKeep = fdVals(); $('fdrest').innerHTML = ''; }
+  if (was && !now) { render(); fdPut(fdKeep); fdKeep = null; const e = $('fdq'); if (e) e.focus(); return; }
+  if ($('fdb')) $('fdb').innerHTML = fdHtml();
+}
+function fdBox() {
+  return `<input id="fdq" type="search" placeholder="🔍 搜名字・编号・内容" value="${esc(fdQ)}" maxlength="40" oninput="fdGo(this.value)">`
+    + `<div class="note">写好名字，<b>自己的对话和需求就在最上面</b>。这台手机编号 <b>${DV6}</b>（从这台手机发的会自动记住）。</div>`;
+}
+const fdLnk = (js, t) => `<div class="note"><a onclick="${js}" style="color:var(--brand);cursor:pointer;display:inline-block;padding:6px 0">${t}</a></div>`;
+function myRqCard() {   // 🙋 我提的需求：要自己看・回的在前，已上线的收起来
+  const R = RQ ? (RQ.rows || []).filter(r => !isChat(r) && isMine(r)) : [];
+  if (!R.length) return '';
+  const on = R.filter(r => !rqDone(r)).sort((a, b) => rqAsk(a) - rqAsk(b)), old = R.filter(rqDone), show = meAll ? on : on.slice(0, 5);
+  return `<div class="card" style="border:2px solid var(--brand)"><div class="ct">🙋 我提的需求（${on.length} 条在做${old.length ? '・' + old.length + ' 条已结束' : ''}）</div>`
+    + (on.length ? show.map(rqRow).join('') : '<div class="note">现在没有在做的。</div>')
+    + (on.length > 5 ? fdLnk('meAll=!meAll;fdRe()', meAll ? '收起' : '看全部 ' + on.length + ' 条') : '')
+    + (old.length ? fdLnk('meOld=!meOld;fdRe()', (meOld ? '收起' : '看') + '我以前的（' + old.length + '）') + (meOld ? old.map(rqRow).join('') : '') : '') + '</div>';
+}
+function chatLists() {   // 对话分成：我的（展开）・我以前的・别人的（收起；还没写名字认不出时照旧展开）
+  const C = RQ ? (RQ.rows || []).filter(isChat) : [], me = C.filter(isMine), ot = C.filter(r => me.indexOf(r) < 0);
+  const on = me.filter(r => !rqDone(r)), old = me.filter(rqDone), oOn = ot.filter(r => !rqDone(r)), oOld = ot.filter(rqDone), shut = otChat == null ? !!meNames().length : !otChat;
+  // 最近 2 个展开，还有的收起来，免得又要往下拉很久
+  return { top: (meChat ? on : on.slice(0, 2)).map(chatHtml).join('') + (on.length > 2 ? fdLnk('meChat=!meChat;fdRe()', meChat ? '收起' : '看我另外 ' + (on.length - 2) + ' 个对话') : ''),
+    bot: (old.length ? fdLnk('chatOld=!chatOld;fdRe()', (chatOld ? '收起' : '看') + '我以前的对话（' + old.length + '）') + (chatOld ? old.map(chatHtml).join('') : '') : '')
+      + (ot.length ? fdLnk('otChat=' + shut + ';fdRe()', (shut ? '看' : '收起') + '别人的对话（' + ot.length + '）') + (shut ? '' : oOn.concat(oOld.slice(0, 10)).map(chatHtml).join('')) : '') };
+}
+function otherRq(rows) {   // 别人的需求：有自己的名字就先收起来
+  const O = rows.filter(r => !isMine(r)), shut = otRq == null ? !!meNames().length : !otRq;
+  return `<div class="card"><div class="ct">${O.length < rows.length ? '别人的需求' : '全部需求'}（${O.length} 条）</div>` + (O.length ? (shut ? '' : O.map(rqRow).join('')) + fdLnk('otRq=' + shut + ';fdRe()', shut ? '看别人的需求' : '收起') : '<div class="note">没有。</div>') + '</div>';
+}
+function rqRow(r) {
+  const [pc, pt] = RQ_PILL[r.st] || ['p0', r.st], ask = r.st === '要问你';
+  return `<div class="row"${ask ? ' style="background:var(--warnbg);border-radius:10px;padding:8px"' : ''}><span class="pill ${pc}">${esc(pt)}</span>　<small>${esc(r.id)}　${esc(whoN(r.who))}　${esc(r.t.slice(5))}</small>`
+    + `<div style="white-space:pre-wrap;word-break:break-word">${imgTxt(txN(r.v))}</div>`
+    + (r.note ? `<div class="note">${ask ? '❓ Claude 问：' : '🛠 Claude：'}${esc(r.note)}</div>` : '')
+    + (r.back ? `<div class="note">意见：${esc(r.back)}</div>` : '')
+    + ((r.st === '做好待确认' || r.st === '部门确认中') && r.test ? `<div class="note"><a href="${esc(r.test)}" target="_blank" style="color:var(--brand)">🧪 打开测试版看看</a></div>` : '')
+    + (ask || rqOpen === r.id ? `<div class="stk"><input id="rqr_${esc(r.id)}" placeholder="${ask ? '回答 Claude 的问题' : '补充一句'}" maxlength="500"><button class="btn" style="background:var(--brand)" onclick="rqReply(${jq(r.id)})">补充</button></div>`
+      : (r.st !== '不做' ? `<div class="note"><a onclick="rqToggle(${jq(r.id)})" style="color:var(--brand);cursor:pointer">➕ 补充</a></div>` : ''))
+    + (rqOpen === r.id || (ask && !rqOpen) ? rqMsg : '') + '</div>';
+}
 let chatMsg = '', chatOld = false;
 function chatParts(r) {
   const s = String(r.v || '').slice(CHAT_TAG.length), out = [], re = /\n【补充 ([^】]*)】/g;
@@ -632,10 +717,10 @@ function chatParts(r) {
 }
 async function chatDo(q, okText, after) {
   const w = (($('mw') || {}).value || '').trim();
-  if (w) LS.set('acWho', w);
+  if (w) meSave(w);
   chatMsg = '<div class="note">发送中…</div>'; render();
   try {
-    const d = await api('&what=acreq' + q + '&who=' + encodeURIComponent(w || LS.get('acWho', '') || (RQ && RQ.owner ? '股东' : '')));
+    const d = await api('&what=acreq' + q + '&who=' + encodeURIComponent(whoTag(w || LS.get('acWho', '') || (RQ && RQ.owner ? '股东' : ''))));
     if (d.error) throw new Error(d.error === 'device' ? '这台手机没登记' : d.error);
     RQ = d; LS.set('acrq', JSON.stringify(d)); chatMsg = `<div class="ok">✓ ${okText}</div>`; if (after) after();
   } catch (e) { chatMsg = `<div class="err">没发出去：${esc(e.message)}</div>`; }
@@ -654,7 +739,7 @@ function chatReply(id) {
 function chatHtml(r) {
   const wait = r.st === '新' || r.st === '处理中', ask = r.st === '要问你', done = r.st === '已上线' || r.st === '不做';
   const b = chatParts(r).map(p => `<div style="display:flex;justify-content:${p.me ? 'flex-end' : 'flex-start'};margin:6px 0"><div style="max-width:85%;padding:8px 10px;border-radius:12px;white-space:pre-wrap;word-break:break-word;${p.me ? 'background:var(--soft)' : 'background:var(--card);border:1.5px solid var(--brand)'}">`
-    + `<small style="opacity:.7">${p.me ? esc(p.who || '我') : '🤖 Claude'}　${esc(String(p.t || '').slice(5))}</small><br>${imgTxt(p.v.trim())}</div></div>`).join('');
+    + `<small style="opacity:.7">${p.me ? esc(p.who ? whoN(p.who) : '我') : '🤖 Claude'}　${esc(String(p.t || '').slice(5))}</small><br>${imgTxt(p.v.trim())}</div></div>`).join('');
   const st = wait ? `<div class="note">⏳ Claude 在看，一般几分钟内回（这页会自动刷新）</div>`
     : done ? `<div class="note">✓ 已解决${r.note ? '：' + esc(r.note.replace(/^已解决：?/, '')) : ''}</div>`
     : `<div class="stk"><input id="chr_${esc(r.id)}" placeholder="${ask ? '回 Claude' : '再说一句'}" maxlength="500"><button class="btn" style="background:var(--brand)" onclick="chatReply(${jq(r.id)})">发送</button></div>`;
@@ -669,27 +754,28 @@ setInterval(() => {
   loadRq().then(() => { Object.keys(keep).forEach(k => { const e = $(k); if (e && !e.value) e.value = keep[k]; }); if (fid && $(fid)) $(fid).focus(); });
 }, 21000);
 function renderChat() {
-  const chats = RQ ? (RQ.rows || []).filter(isChat) : [], open = chats.filter(r => r.st !== '已上线' && r.st !== '不做'), old = chats.filter(r => open.indexOf(r) < 0);
-  return `<div class="card" style="border:2px solid var(--brand)"><div class="ct">💬 问 Claude：有问题直接问</div><div class="note">像聊天一样：数字不对、表没出来、不知道怎么用、想查什么，都可以问。<b>Claude 一般几分钟内回</b>，可以一直问下去；要改 APP 的，它会帮你转成下面的「💡 提需求」。</div>`
-    + open.map(chatHtml).join('')
+  const L = chatLists();
+  return `<div class="card" style="border:2px solid var(--brand)"><div class="ct">💬 问 Claude：有问题直接问</div>${L.top}<div class="note">像聊天一样：数字不对、表没出来、不知道怎么用、想查什么，都可以问。<b>Claude 一般几分钟内回</b>，可以一直问下去；要改 APP 的，它会帮你转成下面的「💡 提需求」。</div>`
     + `<textarea id="chv" placeholder="开一个新问题：哪一页、哪天、哪家店、看到什么（最多 900 字）" maxlength="900"></textarea>`
     + `<button class="btn" onclick="chatSend()">发给 Claude</button>${chatMsg}`
-    + (old.length ? `<div class="note"><a onclick="chatOld=!chatOld;render()" style="color:var(--brand);cursor:pointer">${chatOld ? '收起' : '看'}以前的对话（${old.length}）</a></div>` + (chatOld ? old.slice(0, 10).map(chatHtml).join('') : '') : '')
+    + L.bot
     + `</div>`;
 }
 function renderRq() {
-  let h = `<div class="card"><input id="mw" placeholder="你的名字（例：王）" value="${esc(LS.get('acWho', ''))}" maxlength="20"></div>` + renderChat()
+  let h = `<div class="card"><input id="mw" placeholder="你的名字（例：王）" value="${esc(LS.get('acWho', ''))}" maxlength="12" onchange="meSave(this.value);fdRe()">${fdBox()}</div><div id="fdb">${fdHtml()}</div><div id="fdrest">`;
+  if (fdQ.trim()) return h + '</div>';   // 正在搜：下面先不画
+  h += renderChat() + myRqCard()
     + `<div class="card"><div class="ct">💡 想改什么、想加什么，直接写</div><div class="note">例：「事项汇报想加一个“明天提醒我”」「要付的钱想提前 7 天提醒」。<br>`
     + `提了以后：<b>Claude 一般 30 分钟内做好</b>，先放<b>测试版</b> → <b>你们先看</b>，还要改就写意见、满意就按「交股东」 → <b>股东按「上线」</b> → 大家手机自动更新。写不清楚的，Claude 会在下面问你。</div>`
     + `<textarea id="mv" placeholder="写在这里（最多 1000 字）：哪一页、想改成什么样" maxlength="1000">${esc(draft)}</textarea>`
     + `<button class="btn" id="msend" onclick="send()">发送</button>${sendMsg}</div>`;
-  if (!RQ) return h + `<div class="card"><div class="note">${rqBusy ? '读取中…' : esc(rqErr || '还没有数据')}</div></div>`;
+  if (!RQ) return h + `<div class="card"><div class="note">${rqBusy ? '读取中…' : esc(rqErr || '还没有数据')}</div></div></div>`;
   const rows = (RQ.rows || []).filter(r => !isChat(r)), wait = rows.filter(r => r.st === '做好待确认'), boss = rows.filter(r => r.st === '等老板定'), dept = rows.filter(r => r.st === '部门确认中');
   if (rqErr) h += `<div class="miss">${esc(rqErr)}（显示的是上次读到的）</div>`;
   if (dept.length) {   // 11/20 部门先看测试版
     const url = (dept.find(r => r.test) || {}).test || '../kuaiji/test/';
     h += `<div class="card" style="border:2px solid #2563eb"><div class="ct">🧪 测试版做好了：请先看（${dept.length} 条）</div>`
-      + dept.map(r => `<div class="row"><b>${esc(r.id)}</b>　<small>${esc(r.who)}　${esc(r.t.slice(5))}</small><div>${imgTxt(r.v)}</div>${r.note ? `<div class="note">🛠 Claude：${esc(r.note)}</div>` : ''}</div>`).join('')
+      + dept.map(r => `<div class="row"><b>${esc(r.id)}</b>　<small>${esc(whoN(r.who))}　${esc(r.t.slice(5))}</small><div>${imgTxt(txN(r.v))}</div>${r.note ? `<div class="note">🛠 Claude：${esc(r.note)}</div>` : ''}</div>`).join('')
       + `<a class="btn sub" style="text-align:center;text-decoration:none" href="${esc(url)}" target="_blank">🧪 打开测试版看看</a>`
       + `<div class="bt3" style="grid-template-columns:1fr 1fr"><button class="b1" onclick="rqDok()">👍 满意，交股东</button><button class="b3" onclick="rqDb=!rqDb;rqMsg='';render()">✏️ 还要改</button></div>`
       + (rqDb ? `<div class="stk"><textarea id="rqdwhy" placeholder="还要改哪里、改成什么样（必填）" maxlength="500"></textarea><button class="btn" onclick="rqDbackGo()">交给 Claude 接着改</button></div>` : '')
@@ -698,7 +784,7 @@ function renderRq() {
   if (RQ.owner && wait.length) {
     const url = (wait.find(r => r.test) || {}).test || '../kuaiji/test/';
     h += `<div class="card" style="border:2px solid #d97706"><div class="ct">🟡 待你确认：测试版里有 ${wait.length} 条</div>`
-      + wait.map(r => `<div class="row"><b>${esc(r.id)}</b>　<small>${esc(r.who)}　${esc(r.t.slice(5))}</small><div>${imgTxt(r.v)}</div>${r.note ? `<div class="note">🛠 Claude：${esc(r.note)}</div>` : ''}</div>`).join('')
+      + wait.map(r => `<div class="row"><b>${esc(r.id)}</b>　<small>${esc(whoN(r.who))}　${esc(r.t.slice(5))}</small><div>${imgTxt(txN(r.v))}</div>${r.note ? `<div class="note">🛠 Claude：${esc(r.note)}</div>` : ''}</div>`).join('')
       + `<a class="btn sub" style="text-align:center;text-decoration:none" href="${esc(url)}" target="_blank">🧪 打开测试版看看</a>`
       + `<div class="bt3" style="grid-template-columns:1fr 1fr"><button class="b1" onclick="rqOk()">✅ 上线这一版</button><button class="b3" onclick="rqBack=!rqBack;rqMsg='';render()">↩ 退回</button></div>`
       + (rqBack ? `<div class="stk"><input id="rqwhy" placeholder="哪里不对、要怎么改（必填）" maxlength="300"><button class="btn" onclick="rqBackGo()">退回给 Claude</button></div>` : '')
@@ -706,21 +792,11 @@ function renderRq() {
   }
   if (RQ.owner && boss.length) {
     h += `<div class="card" style="border:2px solid #d97706"><div class="ct">🔒 等你决定（${boss.length} 条）</div><div class="note">碰到 营业额谁能看・密码登录・删数据・改后台 的，Claude 不自己做。</div>`
-      + boss.map(r => `<div class="row"><b>${esc(r.id)}</b>　<small>${esc(r.who)}　${esc(r.t.slice(5))}</small><div>${imgTxt(r.v)}</div>${r.note ? `<div class="note">🛠 Claude：${esc(r.note)}</div>` : ''}`
+      + boss.map(r => `<div class="row"><b>${esc(r.id)}</b>　<small>${esc(whoN(r.who))}　${esc(r.t.slice(5))}</small><div>${imgTxt(txN(r.v))}</div>${r.note ? `<div class="note">🛠 Claude：${esc(r.note)}</div>` : ''}`
         + `<div class="bt3" style="grid-template-columns:1fr 1fr"><button class="b1" onclick="rqYes(${jq(r.id)},1)">同意做</button><button class="b3" onclick="rqYes(${jq(r.id)},0)">不做</button></div></div>`).join('')
       + (wait.length ? '' : rqMsg) + '</div>';
   }
-  h += `<div class="card"><div class="ct">全部需求（${rows.length} 条）</div>` + (rows.length ? rows.map(r => {
-    const [pc, pt] = RQ_PILL[r.st] || ['p0', r.st], ask = r.st === '要问你';
-    return `<div class="row"${ask ? ' style="background:var(--warnbg);border-radius:10px;padding:8px"' : ''}><span class="pill ${pc}">${esc(pt)}</span>　<small>${esc(r.id)}　${esc(r.who)}　${esc(r.t.slice(5))}</small>`
-      + `<div style="white-space:pre-wrap;word-break:break-word">${imgTxt(r.v)}</div>`
-      + (r.note ? `<div class="note">${ask ? '❓ Claude 问：' : '🛠 Claude：'}${esc(r.note)}</div>` : '')
-      + (r.back ? `<div class="note">意见：${esc(r.back)}</div>` : '')
-      + ((r.st === '做好待确认' || r.st === '部门确认中') && r.test ? `<div class="note"><a href="${esc(r.test)}" target="_blank" style="color:var(--brand)">🧪 打开测试版看看</a></div>` : '')
-      + (ask || rqOpen === r.id ? `<div class="stk"><input id="rqr_${esc(r.id)}" placeholder="${ask ? '回答 Claude 的问题' : '补充一句'}" maxlength="500"><button class="btn" style="background:var(--brand)" onclick="rqReply(${jq(r.id)})">补充</button></div>`
-        : (r.st !== '不做' ? `<div class="note"><a onclick="rqToggle(${jq(r.id)})" style="color:var(--brand);cursor:pointer">➕ 补充</a></div>` : ''))
-      + (rqOpen === r.id || (ask && !rqOpen) ? rqMsg : '') + '</div>';
-  }).join('') : '<div class="note">还没有。</div>') + '</div>';
+  h += otherRq(rows) + '</div>';
   return h;
 }
 
@@ -1840,9 +1916,9 @@ function renderNs() {
 async function send() {
   const v = $('mv').value.trim(), who = $('mw').value.trim();
   if (!v || v === draft.trim()) { sendMsg = '<div class="err">内容还是空的</div>'; draft = $('mv').value; return render(); }
-  LS.set('acWho', who); draft = v; $('msend').disabled = true; $('msend').textContent = '发送中…';
+  meSave(who); draft = v; $('msend').disabled = true; $('msend').textContent = '发送中…';
   try {
-    const d = await api('&what=acmsg&who=' + encodeURIComponent(who) + '&v=' + encodeURIComponent(v));
+    const d = await api('&what=acmsg&who=' + encodeURIComponent(whoTag(who || (RQ && RQ.owner ? '股东' : ''))) + '&v=' + encodeURIComponent(v));
     if (d.error) throw new Error(d.error === 'device' ? '这台手机没登记' : d.error);
     AC = d; LS.set('acc', JSON.stringify(d)); draft = ''; sendMsg = '<div class="ok">✓ 收到了。Claude 一般 30 分钟内做好测试版，你们先看，满意了交股东上线。进度看下面。</div>'; rqAt = 0; loadRq();
   } catch (e) { sendMsg = `<div class="err">没发出去：${esc(e.message)}。内容还在，等一下再按一次。</div>`; }
