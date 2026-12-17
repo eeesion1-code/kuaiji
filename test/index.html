@@ -94,6 +94,7 @@ textarea{min-height:120px;resize:vertical}
 .zlt{width:100%;border-collapse:collapse;font-size:15px;table-layout:fixed}.zlt th{font-size:12px;font-weight:400;color:var(--sub);padding:4px 2px;line-height:1.3}.zlt th:first-child,.zlt td:first-child{text-align:left;width:32%}.zlt td{border-top:1px solid var(--line);padding:11px 2px;text-align:center}.zlt tr{cursor:pointer}.zlt tr.on td{background:var(--soft)}.zlt td.r{color:var(--bad);font-weight:700}.zlt td.o{color:var(--warn);font-weight:700}.zlt td.g{color:var(--ok)}
 .zls{padding:4px 0 10px}.zlb{color:var(--bad);font-size:14px;margin-top:3px;line-height:1.5}.zly{color:var(--warn);font-size:13.5px;margin-top:3px;line-height:1.5}.it .nm small{font-weight:400;font-size:12px;color:var(--sub);margin-left:8px}
 .zlbt{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.zlbt button{flex:1 0 auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 12px;font:inherit;font-size:14.5px;font-weight:600}.zlbt button.p{background:var(--brand);border-color:var(--brand);color:#fff}
+.zlgr{display:inline-block;background:#e3f1d9;color:#2f6b12;border-radius:8px;font-size:12px;font-weight:700;padding:2px 7px;margin-left:6px}.zlsel{flex:1 1 100%;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px;font:inherit;font-size:14.5px}.seg2.zl3 button{font-size:14px;padding-left:4px;padding-right:4px}
 .zlck{display:inline-block!important;width:20px!important;height:20px;margin:0 8px 0 0!important;vertical-align:-4px}
 .zlcan{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}.zlcan button{padding:13px 4px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-weight:700}.zlcan .y{background:#16a34a;border-color:#16a34a;color:#fff}.zlcan .n{background:#dc2626;border-color:#dc2626;color:#fff}
 .zlh{background:var(--soft);border-radius:8px;padding:7px 10px;font-size:13.5px;margin-top:6px;line-height:1.5}.zlfm{border-top:1px dashed var(--line);margin-top:10px}
@@ -362,22 +363,24 @@ function zlHint(v) {
 }
 // 一个人现在的样子：r 红（没齐）・y 黄（提醒）・d 在留卡资料齐了・res 履历书・ok 全齐
 function zlSt(x) {
-  const R = (ZL.R || {})[x.id] || {}, I = R.info, s = R.same && (x.sus || []).find(q => q.nm === R.same[0]), B = I ? { v: I.v, e: I.e || '', src: '会计部确认' } : s ? Object.assign({}, s, { src: s.src + '「' + s.nm + '」' }) : x.src ? x : null;
-  const r = [], y = [];
+  const R = (ZL.R || {})[x.id] || {}, I = R.info, s = R.same && (x.sus || []).concat(zlLeft(x.st)).find(q => q.nm === R.same[0]), B = I ? { v: I.v, e: I.e || '', src: '会计部确认' } : s ? Object.assign({}, s, { src: s.src + '「' + s.nm + '」' }) : x.src ? x : null;
+  const r = [], y = [], g = !!(x.g || (s && s.g));   // g＝表里名字绿色底：发 10 月工资时会计部已经确认（12/17 股东）
   if (I && I.can === '不可以') r.push('会计部确认：不可以做');
   if (!B) r.push(x.sus ? `表里有「${x.sus.map(q => q.nm).join('」「')}」，名字差一点，是不是同一个人？` : '没有在留卡资料');
   else {
     const jp = /^日本人$|^日籍/.test(B.v || ''), n = B.e ? zlDays(B.e) : null, up = !I && (B.up || 0);
-    if (!B.v) r.push('签证种类没写');
-    else if (!jp && !B.e) r.push(B.er ? `期限看不懂：${B.er}` : '在留期限没写');
+    if (!B.v) (g ? y : r).push(g ? '10 月已确认，但表里签证种类没写，请补上' : '签证种类没写');
+    else if (!jp && !B.e) (g ? y : r).push(B.er ? `期限看不懂：${B.er}` : g ? '10 月已确认，但表里在留期限没写，请补上' : '在留期限没写');
     if (n != null && n < 0) (I && I.can === '可以' && I.t.slice(0, 10).replace(/\//g, '-') > B.e ? y : r).push(`在留卡过期 ${-n} 天${up ? '（表里写更新中）' : ''}`);
     else if (n != null && n <= 60) y.push(`还有 ${n} 天到期`);
     if (/那页/.test(B.src || '')) y.push(`资料来自${B.src}，请看是不是同一个人`);
   }
   const nw = !!x.new && !I;
   if (nw) r.push('新人，资料要会计部确认');
-  return { R, I, B, s, r, y, nw, bad: r.length > 0, res: R.res, ok: !r.length && !!R.res };
+  const res = R.res || (g ? ['绿底', ''] : null);
+  return { R, I, B, s, r, y, nw, g, bad: r.length > 0, res, ok: !r.length && !!res };
 }
+const zlLeft = s => ((ZL.rows.find(q => q.k === 'l' && q.st === s) || {}).L || []);   // 表里这家店还没对上人的名字
 const zlP = () => ZL.rows.filter(x => x.k === 'p').map(x => Object.assign({ S: zlSt(x) }, x));
 function zlSet(k, v) { zlF[k] = v; if (k === 'v' || k === 'can') render(); }
 function zlGo(v) { zlV = v; zlF = null; zlMsg = ''; render(); }
@@ -385,7 +388,7 @@ function zlTog(s) { zlOpen = zlOpen === s ? '' : s; zlF = null; zlMsg = ''; zlCk
 function zlEdit(id) {
   if (zlF && zlF.id === id) { zlF = null; render(); return; }
   const x = ZL.rows.find(q => q.id === id), S = zlSt(x), b = S.I || {}, c = S.s || {}, e = S.B || {}, v = String(e.v || '');
-  zlF = { id, isNew: !!x.new, nm: b.nm || x.nm, st: x.st, bd: b.bd || x.b || c.b || '', sex: b.sex || (/男/.test(x.s) ? '男' : /女/.test(x.s) ? '女' : ''), ad: b.ad || x.a || c.a || '', v: v, e: e.e || '', can: b.can || '', note: b.note || '' };
+  zlF = { id, isNew: !!x.new, nm: b.nm || x.zn || x.nm, st: x.st, bd: b.bd || x.b || c.b || '', sex: b.sex || (/男/.test(x.s) ? '男' : /女/.test(x.s) ? '女' : ''), ad: b.ad || x.a || c.a || '', v: v, e: e.e || '', can: b.can || '', note: b.note || '' };
   zlMsg = ''; render();
 }
 function zlAdd() { zlF = { id: '', isNew: true, nm: '', st: '', bd: '', sex: '', ad: '', v: '', e: '', can: '', note: '' }; zlMsg = ''; render(); }
@@ -427,20 +430,39 @@ function zlForm() {
 function zlCard(x, can) {
   const S = x.S, B = S.B || {}, I = S.I, on = zlF && zlF.id === x.id;
   const line = [B.v, B.e ? `到 ${B.e.replace(/-/g, '/')}` : ''].filter(Boolean).join('　');
-  let h = `<div class="it ${S.r.length ? 'cr' : S.y.length || !S.res ? 'cyy' : 'sg'}"><div class="nm">${can && !S.res && zlV === 's' ? `<input type="checkbox" class="zlck" ${zlCk[x.id] ? 'checked' : ''} onchange="zlCk[${jq(x.id)}]=this.checked;zlBtn()">` : ''}${esc(x.nm)}${x.new ? '<span class="nw">新人</span>' : ''}<small>${x.man ? '手动加的' : x.n1 || x.n2 ? `${+ZL.rows[0].m1.slice(5)}月打卡 ${x.n1} 天${ZL.rows[0].m2 !== ZL.rows[0].m1 ? `・${+ZL.rows[0].m2.slice(5)}月 ${x.n2} 天` : ''}` : ''}${x.new && x.f ? `・${edMD(x.f)} 第一次` : ''}</small></div>`;
+  let h = `<div class="it ${S.r.length ? 'cr' : S.y.length || !S.res ? 'cyy' : 'sg'}"><div class="nm">${can && !S.res && zlV === 's' ? `<input type="checkbox" class="zlck" ${zlCk[x.id] ? 'checked' : ''} onchange="zlCk[${jq(x.id)}]=this.checked;zlBtn()">` : ''}${esc(x.nm)}${x.zn && x.zn !== x.nm ? `<small style="margin-left:6px">卡上：${esc(x.zn)}</small>` : ''}${x.new ? '<span class="nw">新人</span>' : ''}${S.g ? '<span class="zlgr">10月已确认</span>' : ''}<small>${x.man ? '手动加的' : x.n1 || x.n2 ? `${+ZL.rows[0].m1.slice(5)}月打卡 ${x.n1} 天${ZL.rows[0].m2 !== ZL.rows[0].m1 ? `・${+ZL.rows[0].m2.slice(5)}月 ${x.n2} 天` : ''}` : ''}${x.new && x.f ? `・${edMD(x.f)} 第一次` : ''}</small></div>`;
   h += S.r.map(t => `<div class="zlb">🔴 ${esc(t)}</div>`).join('') + S.y.map(t => `<div class="zly">🟡 ${esc(t)}</div>`).join('');
   if (line) h += `<div class="dl">🪪 ${esc(line)}</div>`;
   if (I && x.new) h += `<div class="dl">${esc([I.bd && I.bd.replace(/-/g, '/') + ' 生', I.sex, I.ad].filter(Boolean).join('　'))}</div>`;
   if (I) h += `<div class="sgd">${I.can === '可以' ? '⭕ 可以做' : '❌ 不可以做'}（${esc(I.w)} ${esc(I.t.slice(5))}）${I.note ? `<br>备注：${esc(I.note)}` : ''}${can ? `<a onclick="zlPost('${x.man ? 'del' : 'uninfo'}',[${jq(x.id)}],{},'已撤销')">撤销</a>` : ''}</div>`;
   if (S.s && !I) h += `<div class="sgd">和「${esc(S.s.nm)}」是同一个人（${esc(S.R.same[1])} ${esc(S.R.same[2].slice(5))}）${can ? `<a onclick="zlPost('unsame',[${jq(x.id)}],{},'已撤销')">撤销</a>` : ''}</div>`;
   const pf = x.pf || {}; if (pf.c || pf.r) h += `<div class="dl">📎 文件夹里已放：${[pf.c && `在留卡（${esc(pf.c)}）`, pf.r && `履历书（${esc(pf.r)}）`].filter(Boolean).join('、')}</div>`;
-  h += `<div class="dl">📄 履历书：${S.res ? `✅ 有（${esc(S.res[0])} ${esc(S.res[1].slice(5))}）${can ? `　<a onclick="zlPost('unres',[${jq(x.id)}],{},'已撤销')">撤销</a>` : ''}` : '<b>还没确认</b>'}</div>`;
+  h += `<div class="dl">📄 履历书：${S.res && !S.R.res ? '✅ 10 月已确认（表里绿色底）' : S.res ? `✅ 有（${esc(S.res[0])} ${esc(S.res[1].slice(5))}）${can ? `　<a onclick="zlPost('unres',[${jq(x.id)}],{},'已撤销')">撤销</a>` : ''}` : '<b>还没确认</b>'}</div>`;
   if (can) {
     h += '<div class="zlbt">';
     if (!S.B && x.sus) h += x.sus.map(q => `<button onclick="zlPost('same',[${jq(x.id)}],{as:${jq(q.nm)}},'已记住是同一个人')">就是「${esc(q.nm)}」</button>`).join('');
+    const lf = S.B ? [] : zlLeft(x.st).filter(q => !(x.sus || []).some(z => z.nm === q.nm));
+    if (lf.length) h += `<select class="zlsel" onchange="if(this.value)zlPost('same',[${jq(x.id)}],{as:this.value},'已记住是同一个人')"><option value="">表里是哪个名字？点这里选（${lf.length}）</option>${lf.map(q => `<option value="${esc(q.nm)}">${esc(q.nm)}${q.g ? '　🟢10月已确认' : ''}</option>`).join('')}</select>`;
     h += `<button class="${S.r.length ? 'p' : ''}" onclick="zlEdit(${jq(x.id)})">${on ? '收起' : x.new && !I ? '填新人资料' : I ? '改资料' : S.r.length ? '看过卡，填资料' : '改资料'}</button>` + (S.res ? '' : `<button onclick="zlPost('res',[${jq(x.id)}],{},'履历书已确认')">履历书有了</button>`) + '</div>';
   }
   return h + (on ? zlForm() : '') + '</div>';
+}
+// 🟢 10月对照：在留卡表绿色底 × 26.10 工资明细 × 10 月打卡（12/17 股东：「绿色底的给工资明细也一起对照下」「也可以跟打卡机一起确认」）
+function zlCmp() {
+  const C = ZL.rows.filter(q => q.k === 'c'), t = f => C.reduce((a, q) => a + f(q), 0);
+  if (!C.length) return '<div class="miss">还没有对照数据</div>';
+  const bad = q => q.g0.length + q.w0.length + (q.p0 || []).length + q.k0.length, B = (c, l, L) => L.length ? `<div class="${c}">${l}（${L.length}）</div><div class="dl">${L.join('、')}</div>` : '';
+  let h = `<div class="card"><div class="ct">11 月发的 10 月工资：三边对得上吗</div><div class="zlk"><div><b>${t(q => q.g)}</b>绿底的人</div><div class="g"><b>${t(q => q.ok)}</b>工资明细<br>也有</div><div class="o"><b>${t(q => q.pr.length)}</b>名字写法<br>不同</div><div class="r"><b>${t(bad)}</b>处要看</div></div><div class="note">绿底＝KA 在留卡表里名字是绿色的（会计部已确认）。社员看名簿，不算在「没有绿底」里。三幸園没有打卡和这份工资明细，不在这里。</div></div>`;
+  C.slice().sort((a, b) => bad(b) - bad(a)).forEach(q => {
+    const n = bad(q), e = q.w0.map(w => esc(w[0]));
+    h += `<details class="it ${n ? 'cyy' : 'sg'}"><summary><b>${esc(q.st)}</b>　绿底 ${q.g}・工资明细也有 ${q.ok}　${n ? `<b style="color:var(--warn)">要看 ${n}</b>` : '✅'}</summary>`
+      + B('zlb', '🔴 工资明细有，在留卡表没有绿底', e) + B('zly', '🟡 绿底，工资明细里找不到这个名字', q.g0.map(esc))
+      + (q.g0.length && e.length ? '<div class="zlh">💡 上面两行很可能是同一批人（一边写片假名，一边写罗马字或汉字），请对一下</div>' : '')
+      + B('zly', '🟡 有工资，10 月没找到打卡', (q.p0 || []).map(esc)) + B('zly', '🟡 10 月有打卡，工资明细里找不到', q.k0.map(w => `${esc(w[0])} ${w[1]}天`))
+      + B('dl', '✏ 名字写法不同（绿底 → 工资明细），请统一', q.pr.map(w => `${esc(w[0])} → ${esc(w[1])}`))
+      + (q.p0 ? '' : `<div class="dl">🕘 这家店 10 月多数人没打卡（只对上 ${q.cov}%），打卡这边不比</div>`) + '</details>';
+  });
+  return h;
 }
 function zlBtn() { const n = Object.keys(zlCk).filter(k => zlCk[k]).length, b = $('zlall'); if (b) { b.disabled = !n; b.textContent = n ? `✅ 打勾的 ${n} 人：履历书有了` : '先在名字前面打勾'; } }
 function zlAllCk(ids) { const all = ids.every(i => zlCk[i]); zlCk = {}; if (!all) ids.forEach(i => { zlCk[i] = true; }); render(); }
@@ -454,7 +476,8 @@ function renderZl() {
   if (bad.length) h += `<div class="miss">⚠ ${bad.map(esc).join('、')}：考勤机最近常没连上，名单可能少人，发工资前请跟店里对一次人数。</div>`;
   if ((H.why || []).length) h += `<div class="miss">${H.why.map(esc).join('<br>')}</div>`;
   if (/^https:\/\/drive\.google\.com\//.test(H.url || '')) h += `<a class="btn sub" style="text-align:center;text-decoration:none" href="${esc(H.url)}" target="_blank" rel="noopener">📂 打开「在留卡履历书」文件夹（每家店・每个月，放 PDF 或照片）</a>`;
-  h += `<div class="seg2"><button class="${zlV === 's' ? 'on' : ''}" onclick="zlGo('s')">🏠 每家店检查</button><button class="${zlV === 'n' ? 'on' : ''}" onclick="zlGo('n')">🆕 新人 ${wait.length ? `还有 ${wait.length} 人` : '都确认了'}</button></div>`;
+  h += `<div class="seg2 zl3"><button class="${zlV === 's' ? 'on' : ''}" onclick="zlGo('s')">🏠 每家店检查</button><button class="${zlV === 'n' ? 'on' : ''}" onclick="zlGo('n')">🆕 新人 ${wait.length ? `还有 ${wait.length} 人` : '都确认了'}</button><button class="${zlV === 'c' ? 'on' : ''}" onclick="zlGo('c')">🟢 10月对照</button></div>`;
+  if (zlV === 'c') return h + zlCmp();
   const sts = [...new Set(P.map(x => x.st))];
   if (zlV === 's') {
     const c = (s, f) => P.filter(x => x.st === s && f(x)).length;
