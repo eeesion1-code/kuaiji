@@ -499,7 +499,7 @@ function renderZl() {
   if (!ZL) return zlErr ? `<div class="miss">读不到：${esc(zlErr)}</div><button class="btn sub" onclick="loadZl(true)">再读一次</button>` : '<div class="note">读取中…</div>';
   const H = ZL.rows[0] || {}; if (H.k !== 'h') return '<div class="miss">电脑还没有传名单</div>';
   const P = zlP(), can = !!ZL.can, m = +H.m1.slice(5), n = f => P.filter(f).length, nw = P.filter(x => x.new), wait = nw.filter(x => !x.S.I);
-  let h = `<div class="card"><div class="ct">发 ${m} 月工资前：在留卡・履历书齐了没有</div><div class="zlk"><div><b>${P.length}</b>人</div><div class="g"><b>${n(x => x.S.ok)}</b>都齐了</div><div class="r"><b>${n(x => x.S.bad && !x.S.w)}</b>在留卡有问题</div><div class="o"><b>${n(x => !x.S.res && !x.S.w)}</b>履历书没确认</div></div><div class="note">⚪ 白底、还没确认的 ${n(x => x.S.w)} 人不算异常（在每家店最下面）。</div>`
+  let h = `<div class="card"><div class="ct">发 ${m} 月工资前：在留卡・履历书齐了没有</div><div class="zlk"><div><b>${P.length}</b>在职人数</div><div class="g"><b>${n(x => x.S.ok)}</b>都齐了</div><div class="r"><b>${n(x => x.S.bad && !x.S.w)}</b>在留卡有问题</div><div class="o"><b>${n(x => !x.S.res && !x.S.w)}</b>履历书没确认</div></div><div class="note">⚪ 白底、还没确认的 ${n(x => x.S.w)} 人不算异常（在每家店最下面）。${H.q ? `<br>退职 ${Object.values(H.q).reduce((a, b) => a + b, 0)} 人：在 KA 在留卡表每家店的「▼ 辞职」区，不算在上面。` : ''}</div>`
     + (can ? `<input id="zlw" value="${esc(LS.get('acWho', ''))}" placeholder="你的名字（确认时会记下来）" onchange="LS.set('acWho',this.value.trim())">` : '<div class="note">🔒 这里只能看。确认只有会计部密码能做。</div>') + (zlF ? '' : zlMsg) + '</div>';
   const bad = Object.keys(H.bad || {});
   if (bad.length) h += `<div class="miss">⚠ ${bad.map(esc).join('、')}：考勤机最近常没连上，名单可能少人，发工资前请跟店里对一次人数。</div>`;
@@ -512,10 +512,10 @@ function renderZl() {
   if (zlV === 's') {
     const c = (s, f) => P.filter(x => x.st === s && f(x)).length;
     sts.sort((a, b) => c(b, x => x.S.bad && !x.S.w) - c(a, x => x.S.bad && !x.S.w) || (a < b ? -1 : 1));
-    h += '<div class="card"><table class="zlt"><tr><th>店</th><th>人数</th><th>在留卡<br>有问题</th><th>履历书<br>没确认</th><th>都齐了</th></tr>';
+    h += '<div class="card"><table class="zlt"><tr><th>店</th><th>在职<br>人数</th><th>退职<br>人数</th><th>在留卡<br>有问题</th><th>履历书<br>没确认</th><th>都齐了</th></tr>';
     sts.forEach(s => {
       const L = P.filter(x => x.st === s), b = L.filter(x => x.S.bad && !x.S.w).length, q = L.filter(x => !x.S.res && !x.S.w).length, wh = L.filter(x => x.S.w), k = L.filter(x => x.S.ok).length;
-      h += `<tr class="${zlOpen === s ? 'on' : ''}" onclick="zlTog(${jq(s)})"><td><b>${esc(s)}</b> ${zlOpen === s ? '▴' : '▾'}</td><td>${L.length}</td><td class="${b ? 'r' : 'g'}">${b || '✓'}</td><td class="${q ? 'o' : 'g'}">${q || '✓'}</td><td>${k === L.length ? '✅' : k}</td></tr>`;
+      h += `<tr class="${zlOpen === s ? 'on' : ''}" onclick="zlTog(${jq(s)})"><td><b>${esc(s)}</b> ${zlOpen === s ? '▴' : '▾'}</td><td>${L.length}</td><td style="color:var(--sub,#888)">${H.q ? H.q[s] || 0 : '—'}</td><td class="${b ? 'r' : 'g'}">${b || '✓'}</td><td class="${q ? 'o' : 'g'}">${q || '✓'}</td><td>${k === L.length ? '✅' : k}</td></tr>`;
       if (zlOpen !== s) return;
       const V = L.filter(x => !x.S.w && (!zlOnly || !x.S.ok)), ids = V.filter(x => !x.S.res).map(x => x.id);
       V.sort((a, b2) => b2.S.r.length - a.S.r.length);
