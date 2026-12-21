@@ -366,11 +366,11 @@ function zlSt(x) {
   const R = (ZL.R || {})[x.id] || {}, I = R.info, s = R.same && (x.sus || []).concat(zlLeft(x.st)).find(q => q.nm === R.same[0]), B = I ? { v: I.v, e: I.e || '', src: '会计部确认' } : s ? Object.assign({}, s, { src: s.src + '「' + s.nm + '」' }) : x.src ? x : null;
   const r = [], y = [], g = !!(x.g || (s && s.g));   // g＝表里名字绿色底：发 10 月工资时会计部已经确认（12/17 股东）
   if (I && I.can === '不可以') r.push('会计部确认：不可以做');
-  if (!B) r.push(x.sus ? `表里有「${x.sus.map(q => q.nm).join('」「')}」，名字差一点，是不是同一个人？` : '没有在留卡资料');
+  if (!B) r.push(x.sus ? `表里有「${x.sus.map(q => q.nm).join('」「')}」，名字差一点，是不是同一个人？` : '在留卡还没上传');
   else {
     const jp = /^日本人$|^日籍/.test(B.v || ''), n = B.e ? zlDays(B.e) : null, up = !I && (B.up || 0);
-    if (!B.v) (g ? y : r).push(g ? '10 月已确认，但表里签证种类没写，请补上' : '签证种类没写');
-    else if (!jp && !B.e) (g ? y : r).push(B.er ? `期限看不懂：${B.er}` : g ? '10 月已确认，但表里在留期限没写，请补上' : '在留期限没写');
+    if (!B.v) r.push(g ? '10 月确认过，但在留卡资料还空着' : '签证种类没写');   // 12/21 股东：「他们在留卡有了才可以的」→ 绿底也要有资料
+    else if (!jp && !B.e) r.push(B.er ? `期限看不懂：${B.er}` : g ? '10 月确认过，但在留期限没写' : '在留期限没写');
     if (n != null && n < 0) (I && I.can === '可以' && I.t.slice(0, 10).replace(/\//g, '-') > B.e ? y : r).push(`在留卡过期 ${-n} 天${up ? '（表里写更新中）' : ''}`);
     else if (n != null && n <= 60) y.push(`还有 ${n} 天到期`);
     if (/那页/.test(B.src || '')) y.push(`资料来自${B.src}，请看是不是同一个人`);
@@ -378,8 +378,11 @@ function zlSt(x) {
   const nw = !!x.new && !I;
   if (nw) r.push('新人，资料要会计部确认');
   const res = R.res || (g ? ['绿底', ''] : null);
-  return { R, I, B, s, r, y, nw, g, bad: r.length > 0, res, ok: !r.length && !!res };
+  const w = !!x.w && !I;   // w＝在留卡表里白底：不算异常（12/21 股东：「白色底的异常不要出现」）；11 月有工资的在「11 月异常」里还是看得到
+  return { R, I, B, s, r, y, nw, g, w, bad: r.length > 0, res, ok: !r.length && !!res };
 }
+const zlCd = x => x.ph || (x.pf || {}).c ? '✅ 有（照片已上传）' : (x.S.B || {}).v ? '✅ 有资料（照片还没上传）' : '还没上传';
+const zlPay = (S, x) => S.w && !x.fx ? '⚪ 白底，还没确认' : S.r.length ? '❌ 工资先不发' : !S.res ? '🟡 在留卡有了，还差履历书' : '✅ 工资可以发';   // 和 KA 在留卡表「能不能发工资」栏一样
 const zlLeft = s => ((ZL.rows.find(q => q.k === 'l' && q.st === s) || {}).L || []);   // 表里这家店还没对上人的名字
 const zlP = () => ZL.rows.filter(x => x.k === 'p').map(x => Object.assign({ S: zlSt(x) }, x));
 function zlSet(k, v) { zlF[k] = v; if (k === 'v' || k === 'can') render(); }
@@ -431,14 +434,14 @@ function zlCard(x, can) {
   const S = x.S, B = S.B || {}, I = S.I, on = zlF && zlF.id === x.id;
   const line = [B.v, B.e ? `到 ${B.e.replace(/-/g, '/')}` : ''].filter(Boolean).join('　');
   let h = `<div class="it ${S.r.length ? 'cr' : S.y.length || !S.res ? 'cyy' : 'sg'}"><div class="nm">${can && !S.res && zlV === 's' ? `<input type="checkbox" class="zlck" ${zlCk[x.id] ? 'checked' : ''} onchange="zlCk[${jq(x.id)}]=this.checked;zlBtn()">` : ''}${esc(x.nm)}${x.zn && x.zn !== x.nm ? `<small style="margin-left:6px">卡上：${esc(x.zn)}</small>` : ''}${x.new ? '<span class="nw">新人</span>' : ''}${S.g ? '<span class="zlgr">10月已确认</span>' : ''}<small>${x.man ? '手动加的' : x.n1 || x.n2 ? `${+ZL.rows[0].m1.slice(5)}月打卡 ${x.n1} 天${ZL.rows[0].m2 !== ZL.rows[0].m1 ? `・${+ZL.rows[0].m2.slice(5)}月 ${x.n2} 天` : ''}` : ''}${x.new && x.f ? `・${edMD(x.f)} 第一次` : ''}</small></div>`;
-  h += S.r.map(t => `<div class="zlb">🔴 ${esc(t)}</div>`).join('') + S.y.map(t => `<div class="zly">🟡 ${esc(t)}</div>`).join('');
+  h += `<div class="dl"><b>${zlPay(S, x)}</b></div>` + S.r.map(t => `<div class="zlb">🔴 ${esc(t)}</div>`).join('') + S.y.map(t => `<div class="zly">🟡 ${esc(t)}</div>`).join('');
   if (line) h += `<div class="dl">🪪 ${esc(line)}</div>`;
   if (I && x.new) h += `<div class="dl">${esc([I.bd && I.bd.replace(/-/g, '/') + ' 生', I.sex, I.ad].filter(Boolean).join('　'))}</div>`;
   if (I) h += `<div class="sgd">${I.can === '可以' ? '⭕ 可以做' : '❌ 不可以做'}（${esc(I.w)} ${esc(I.t.slice(5))}）${I.note ? `<br>备注：${esc(I.note)}` : ''}${can ? `<a onclick="zlPost('${x.man ? 'del' : 'uninfo'}',[${jq(x.id)}],{},'已撤销')">撤销</a>` : ''}</div>`;
   if (S.s && !I) h += `<div class="sgd">和「${esc(S.s.nm)}」是同一个人（${esc(S.R.same[1])} ${esc(S.R.same[2].slice(5))}）${can ? `<a onclick="zlPost('unsame',[${jq(x.id)}],{},'已撤销')">撤销</a>` : ''}</div>`;
   if (x.pn || x.ds || (x.py && !x.n1 && x.st !== '三幸園')) h += `<div class="dl">💴 ${[x.pn && `工资明细写「${esc(x.pn)}」`, x.ds ? `在 ${esc(x.ds.replace(' ', ' 打卡 '))}，这家店发工资` : x.py && !x.n1 && x.st !== '三幸園' ? '有工资，没有打卡记录' : ''].filter(Boolean).join('・')}</div>`;
   const pf = x.pf || {}; if (pf.c || pf.r) h += `<div class="dl">📎 文件夹里已放：${[pf.c && `在留卡（${esc(pf.c)}）`, pf.r && `履历书（${esc(pf.r)}）`].filter(Boolean).join('、')}</div>`;
-  h += `<div class="dl">📄 履历书：${S.res && !S.R.res ? '✅ 10 月已确认（表里绿色底）' : S.res ? `✅ 有（${esc(S.res[0])} ${esc(S.res[1].slice(5))}）${can ? `　<a onclick="zlPost('unres',[${jq(x.id)}],{},'已撤销')">撤销</a>` : ''}` : '<b>还没确认</b>'}</div>`;
+  h += `<div class="dl">🪪 在留卡：${zlCd(x)}</div><div class="dl">📄 履历书：${S.res && !S.R.res ? '✅ 10 月已确认（表里绿色底）' : S.res ? `✅ 有（${esc(S.res[0])} ${esc(S.res[1].slice(5))}）${can ? `　<a onclick="zlPost('unres',[${jq(x.id)}],{},'已撤销')">撤销</a>` : ''}` : pf.r ? '<b>已放文件夹，等确认</b>' : '<b>还没上传</b>'}</div>`;
   if (can) {
     h += '<div class="zlbt">';
     if (!S.B && x.sus) h += x.sus.map(q => `<button onclick="zlPost('same',[${jq(x.id)}],{as:${jq(q.nm)}},'已记住是同一个人')">就是「${esc(q.nm)}」</button>`).join('');
@@ -470,17 +473,17 @@ function zlMon(can) {
   const H = ZL.rows[0], X = H.fx || {}, m = +(X.m || H.m1).slice(5), P = zlP().filter(x => x.fx), off = H.bad || {}, has = (S, re) => S.r.some(t => re.test(t)), bd = x => x.S.r.some(t => !/^新人/.test(t));
   if (!P.length) return '<div class="miss">电脑还没有传固定名单</div>';
   const G = [
-    ['🔴 没有在留卡资料', x => has(x.S, /没有在留卡/), '跟店里要在留卡照片（正反面），放进文件夹'],
+    ['🔴 在留卡还没上传', x => has(x.S, /还没上传/), '跟店里要在留卡照片（正反面），放进文件夹'],
     ['🔴 在留卡过期', x => has(x.S, /过期/), '要新的在留卡；还在更新的，要申请受付票'],
-    ['🔴 名字差一点・期限或签证没写', x => bd(x) && !has(x.S, /没有在留卡|过期/), '看卡确认是不是同一个人，把空的补上'],
-    ['🟠 没有履历书', x => !x.S.res, '跟店里要履历书，放进文件夹；手上已经有的按「履历书有了」'],
+    ['🔴 名字差一点・在留卡资料空着', x => bd(x) && !has(x.S, /还没上传|在留卡过期/), '看卡确认是不是同一个人，把空的补上'],
+    ['🟠 履历书还没上传', x => !x.S.res, '跟店里要履历书，放进文件夹；手上已经有的按「履历书有了」'],
     ['🟠 新人，还没确认可以不可以做', x => has(x.S, /^新人/), '看卡填 6 项，选可以做／不可以做'],
     ['🟡 60 天内到期', x => x.S.y.some(t => /天到期/.test(t)), '提醒本人早点去更新'],
     ['🟡 有工资，没有打卡', x => X.pay && x.py && !x.n1 && !x.ds && x.st !== '三幸園', '问店长为什么没打卡'],
     ['🟡 打卡了，工资明细里没有', x => X.pay && !x.py && x.n1, '确认要不要发工资'],
     ['🟡 在别的店打卡，这家店发工资', x => x.ds, '看工资有没有两边重复发']];
   const bad = P.filter(x => x.S.r.length || !x.S.res).length;
-  let h = `<div class="card"><div class="ct">📅 ${m % 12 + 1} 月发的 ${m} 月工资：上班的人（固定名单）</div><div class="zlk"><div><b>${P.length}</b>人</div><div class="g"><b>${P.length - bad}</b>都齐了</div><div class="r"><b>${P.filter(bd).length}</b>在留卡<br>有问题</div><div class="o"><b>${P.filter(x => !x.S.res).length}</b>没有<br>履历书</div></div><div class="note">${X.pay ? `名单＝${m} 月工资明细＋指纹打卡` : `⚠ ${m} 月工资明细还没拿到，名单先照指纹打卡`}，${esc((X.at || '').slice(5))} 固定，一个月做一次。处理好的人会自己从下面消失。</div></div>`;
+  let h = `<div class="card"><div class="ct">📅 ${m % 12 + 1} 月发的 ${m} 月工资：上班的人（固定名单）</div><div class="zlk"><div><b>${P.length}</b>人</div><div class="g"><b>${P.length - bad}</b>都齐了</div><div class="r"><b>${P.filter(bd).length}</b>在留卡<br>有问题</div><div class="o"><b>${P.filter(x => !x.S.res).length}</b>履历书<br>还没上传</div></div><div class="note">${X.pay ? `名单＝${m} 月工资明细＋指纹打卡` : `⚠ ${m} 月工资明细还没拿到，名单先照指纹打卡`}，${esc((X.at || '').slice(5))} 固定，一个月做一次。处理好的人会自己从下面消失。</div></div>`;
   G.forEach(([t, f, d]) => {
     const L = P.filter(f), S = [...new Set(L.map(x => x.st))].map(s => [s, L.filter(x => x.st === s)]).sort((a, b) => b[1].length - a[1].length || (a[0] < b[0] ? -1 : 1));
     if (!L.length) { h += `<div class="it sg"><b>${t.slice(2)}</b>　✅ 没有</div>`; return; }
@@ -496,7 +499,7 @@ function renderZl() {
   if (!ZL) return zlErr ? `<div class="miss">读不到：${esc(zlErr)}</div><button class="btn sub" onclick="loadZl(true)">再读一次</button>` : '<div class="note">读取中…</div>';
   const H = ZL.rows[0] || {}; if (H.k !== 'h') return '<div class="miss">电脑还没有传名单</div>';
   const P = zlP(), can = !!ZL.can, m = +H.m1.slice(5), n = f => P.filter(f).length, nw = P.filter(x => x.new), wait = nw.filter(x => !x.S.I);
-  let h = `<div class="card"><div class="ct">发 ${m} 月工资前：在留卡・履历书齐了没有</div><div class="zlk"><div><b>${P.length}</b>人</div><div class="g"><b>${n(x => x.S.ok)}</b>都齐了</div><div class="r"><b>${n(x => x.S.bad)}</b>在留卡有问题</div><div class="o"><b>${n(x => !x.S.res)}</b>履历书没确认</div></div>`
+  let h = `<div class="card"><div class="ct">发 ${m} 月工资前：在留卡・履历书齐了没有</div><div class="zlk"><div><b>${P.length}</b>人</div><div class="g"><b>${n(x => x.S.ok)}</b>都齐了</div><div class="r"><b>${n(x => x.S.bad && !x.S.w)}</b>在留卡有问题</div><div class="o"><b>${n(x => !x.S.res && !x.S.w)}</b>履历书没确认</div></div><div class="note">⚪ 白底、还没确认的 ${n(x => x.S.w)} 人不算异常（在每家店最下面）。</div>`
     + (can ? `<input id="zlw" value="${esc(LS.get('acWho', ''))}" placeholder="你的名字（确认时会记下来）" onchange="LS.set('acWho',this.value.trim())">` : '<div class="note">🔒 这里只能看。确认只有会计部密码能做。</div>') + (zlF ? '' : zlMsg) + '</div>';
   const bad = Object.keys(H.bad || {});
   if (bad.length) h += `<div class="miss">⚠ ${bad.map(esc).join('、')}：考勤机最近常没连上，名单可能少人，发工资前请跟店里对一次人数。</div>`;
@@ -508,18 +511,18 @@ function renderZl() {
   const sts = [...new Set(P.map(x => x.st))];
   if (zlV === 's') {
     const c = (s, f) => P.filter(x => x.st === s && f(x)).length;
-    sts.sort((a, b) => c(b, x => x.S.bad) - c(a, x => x.S.bad) || (a < b ? -1 : 1));
+    sts.sort((a, b) => c(b, x => x.S.bad && !x.S.w) - c(a, x => x.S.bad && !x.S.w) || (a < b ? -1 : 1));
     h += '<div class="card"><table class="zlt"><tr><th>店</th><th>人数</th><th>在留卡<br>有问题</th><th>履历书<br>没确认</th><th>都齐了</th></tr>';
     sts.forEach(s => {
-      const L = P.filter(x => x.st === s), b = L.filter(x => x.S.bad).length, q = L.filter(x => !x.S.res).length, k = L.filter(x => x.S.ok).length;
+      const L = P.filter(x => x.st === s), b = L.filter(x => x.S.bad && !x.S.w).length, q = L.filter(x => !x.S.res && !x.S.w).length, wh = L.filter(x => x.S.w), k = L.filter(x => x.S.ok).length;
       h += `<tr class="${zlOpen === s ? 'on' : ''}" onclick="zlTog(${jq(s)})"><td><b>${esc(s)}</b> ${zlOpen === s ? '▴' : '▾'}</td><td>${L.length}</td><td class="${b ? 'r' : 'g'}">${b || '✓'}</td><td class="${q ? 'o' : 'g'}">${q || '✓'}</td><td>${k === L.length ? '✅' : k}</td></tr>`;
       if (zlOpen !== s) return;
-      const V = zlOnly ? L.filter(x => !x.S.ok) : L, ids = V.filter(x => !x.S.res).map(x => x.id);
+      const V = L.filter(x => !x.S.w && (!zlOnly || !x.S.ok)), ids = V.filter(x => !x.S.res).map(x => x.id);
       V.sort((a, b2) => b2.S.r.length - a.S.r.length);
       h += `</table><div class="zls"><div class="zlbt"><button onclick="zlOnly=!zlOnly;render()">${zlOnly ? `只看没齐的（${V.length}）・点这里看全部` : '看全部中・点这里只看没齐的'}</button>${can && ids.length ? `<button onclick='zlAllCk(${esc(JSON.stringify(ids)).replace(/'/g, '&#39;')})'>全部打勾／取消</button>` : ''}</div>`
         + (can && ids.length ? `<button class="btn" id="zlall" onclick="zlPost('res',Object.keys(zlCk).filter(k=>zlCk[k]),{},'履历书已确认')"${Object.keys(zlCk).some(k => zlCk[k]) ? '' : ' disabled'}>${Object.keys(zlCk).some(k => zlCk[k]) ? `✅ 打勾的 ${Object.keys(zlCk).filter(k => zlCk[k]).length} 人：履历书有了` : '先在名字前面打勾'}</button>` : '')
         + ((H.un || {})[s] ? `<div class="miss">📎 文件夹里有 ${H.un[s].length} 个文件认不出是谁（文件名请写「名字_在留卡」或「名字_履历书」）：${H.un[s].map(esc).join('、')}</div>` : '')
-        + (V.length ? V.map(x => zlCard(x, can)).join('') : '<div class="ok">✅ 这家店都齐了</div>') + '</div><table class="zlt">';
+        + (V.length ? V.map(x => zlCard(x, can)).join('') : '<div class="ok">✅ 这家店都齐了</div>') + (wh.length ? `<details><summary class="grp">⚪ 白底，还没确认 ${wh.length} 人（不算异常）</summary>${wh.map(x => `<div class="it"><div class="nm">${esc(x.nm)}<small>${+H.m1.slice(5)}月打卡 ${x.n1} 天${H.m2 !== H.m1 ? `・${+H.m2.slice(5)}月 ${x.n2} 天` : ''}</small></div><div class="dl">🪪 在留卡：${zlCd(x)}　📄 履历书：${x.S.res ? '✅ 有' : '还没上传'}</div>${can ? `<div class="zlbt"><button onclick="zlEdit(${jq(x.id)})">看过卡，填资料</button></div>` : ''}${zlF && zlF.id === x.id ? zlForm() : ''}</div>`).join('')}</details>` : '') + '</div><table class="zlt">';
     });
     h += '</table></div>';
   } else {
@@ -529,7 +532,7 @@ function renderZl() {
     if (!wait.length) h += '<div class="ok">✅ 新人都确认了</div>';
     if (dn.length) h += `<details><summary class="grp">已确认的新人 ${dn.length}</summary>${dn.map(x => zlCard(x, can)).join('')}</details>`;
   }
-  return h + `<div class="note" style="margin-top:8px">名单＝指纹打卡 ${m} 月${H.m2 !== H.m1 ? `・${+H.m2.slice(5)} 月` : ''}打过卡的人（三幸園没有打卡，照在留卡表列）。在留卡资料＝KA 云端「各店铺兼职信息_在留卡」（${esc(H.card.slice(5))} 存的）和社员名簿。电脑 ${esc(H.at.slice(5))} 核对。新人＝11/1 以后第一次打卡，而且 10 月工资表里没有的人。在这里填的资料只存在 APP 后台，不会改 KA 的表。</div>`;
+  return h + `<div class="note" style="margin-top:8px">名单＝指纹打卡 ${m} 月${H.m2 !== H.m1 ? `・${+H.m2.slice(5)} 月` : ''}打过卡的人（三幸園没有打卡，照在留卡表列）。在留卡资料＝KA 云端「各店铺兼职信息_在留卡」（${esc(H.card.slice(5))} 存的）和社员名簿。电脑 ${esc(H.at.slice(5))} 核对。新人＝11/1 以后第一次打卡，而且 10 月工资表里没有的人。KA 那张表的第一页「APP名单（自动）」和这里是同一份，每天 6:10・12:40・18:40 更新。</div>`;
 }
 
 function tdLoad(force) { loadCy(force); loadNh(force); loadPt(force); loadNs(force); tdWait(); }
