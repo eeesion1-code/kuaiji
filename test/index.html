@@ -480,7 +480,7 @@ function zlMon(can) {
     ['🟡 打卡了，工资明细里没有', x => X.pay && !x.py && x.n1, '确认要不要发工资'],
     ['🟡 在别的店打卡，这家店发工资', x => x.ds, '看工资有没有两边重复发']];
   const bad = P.filter(x => x.S.r.length || !x.S.res).length;
-  let h = `<div class="card"><div class="ct">📅 ${m} 月上班的人（固定名单）</div><div class="zlk"><div><b>${P.length}</b>人</div><div class="g"><b>${P.length - bad}</b>都齐了</div><div class="r"><b>${P.filter(bd).length}</b>在留卡<br>有问题</div><div class="o"><b>${P.filter(x => !x.S.res).length}</b>没有<br>履历书</div></div><div class="note">${X.pay ? `名单＝${m} 月工资明细＋指纹打卡` : `⚠ ${m} 月工资明细还没拿到，名单先照指纹打卡`}，${esc((X.at || '').slice(5))} 固定，一个月做一次。处理好的人会自己从下面消失。</div></div>`;
+  let h = `<div class="card"><div class="ct">📅 ${m % 12 + 1} 月发的 ${m} 月工资：上班的人（固定名单）</div><div class="zlk"><div><b>${P.length}</b>人</div><div class="g"><b>${P.length - bad}</b>都齐了</div><div class="r"><b>${P.filter(bd).length}</b>在留卡<br>有问题</div><div class="o"><b>${P.filter(x => !x.S.res).length}</b>没有<br>履历书</div></div><div class="note">${X.pay ? `名单＝${m} 月工资明细＋指纹打卡` : `⚠ ${m} 月工资明细还没拿到，名单先照指纹打卡`}，${esc((X.at || '').slice(5))} 固定，一个月做一次。处理好的人会自己从下面消失。</div></div>`;
   G.forEach(([t, f, d]) => {
     const L = P.filter(f), S = [...new Set(L.map(x => x.st))].map(s => [s, L.filter(x => x.st === s)]).sort((a, b) => b[1].length - a[1].length || (a[0] < b[0] ? -1 : 1));
     if (!L.length) { h += `<div class="it sg"><b>${t.slice(2)}</b>　✅ 没有</div>`; return; }
