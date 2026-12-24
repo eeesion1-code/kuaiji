@@ -1522,8 +1522,8 @@ function renderBb() {
 // ===== 11/25 💰 工资・社内对账（用户：「里面添加一个工资对账，只要显示每一家店铺总工资的帐…工资统计…现金支付，和KA谷歌的出纳入表的10月工资现金是否一致。
 //   和11家公司的10月银行流水数据+现金支付，要等于残高新10月的现金支付和汇款支付工资的。数据不要太多」「还要追加社内对账的校对。10月份的残高新跟银行流水明细，和现金出纳账是否一样」）
 // 电脑 会计部\工资对账\工资对账.py 算，每天 13:30 跟「积分对账」同一张表上传（行 k＝gzh 每月总头・gzs 每店・gzc 每公司・gzn 社内），所以也读 what=pt（不用改后台）。
-let gzM = LS.get('acgzm', '');
-function gzPickM(m) { gzM = m; LS.set('acgzm', m); render(); }
+let gzM = '';   // 12/24 股东：「为什么给了我11月的数据，不是12月付11月工资核对」→ 不再记住上次点的月份，每次打开先显示最新的付款月
+function gzPickM(m) { gzM = m; render(); }
 const GZ_WHY = ['已改工资统计', '已改出纳账', '两边都对（另外发的钱等）', '其他'];
 async function gzDo(i, undo) {
   const it = (PT.rows || []).filter(x => x && x.k === 'gzi' && x.ym === gzM)[i]; if (!it) return;
