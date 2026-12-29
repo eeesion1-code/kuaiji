@@ -178,9 +178,21 @@ function showKey(msg, blocked) {
 }
 function saveKey() { const v = $('kin').value.trim(); if (!v) return; K = v; LS.set('k', K); load(); }
 function changeKey() { LS.del('k'); K = ''; LS.del('acc'); AC = null; showKey(''); }
+// 12/29 提速：有上次的资料（＝这台手机已经通过）时，这一页的资料和主资料同时读，不排队
+const tabLoad = () => {
+  if (tab === 'td') tdLoad();
+  if (tab === 'sx') loadSx();
+  if (tab === 'msg') loadRq(); else setTimeout(loadRq, 2500);   // 12/3 打开 APP 也读一次需求：刚上线的要提醒（upNotice）
+  if (tab === 'ns') loadNs();
+  if (tab === 'cy') loadCy();
+  if (tab === 'nh') loadNh();
+  if (tab === 'zl') loadZl();
+  if (tab === 'pt' || tab === 'ppy' || tab === 'rf' || tab === 'bb' || tab === 'gz' || tab === 'wc' || tab === 'bk' || tab === 'fk' || tab === 'cfo' || tab === 'cash' || tab === 'pay') loadPt();
+};
 async function load() {
   if (!K) return showKey('');
   if (!AC) { try { AC = JSON.parse(LS.get('acc', 'null')); } catch (e) {} if (AC) render(); }
+  const pre = !!AC; if (pre) tabLoad();
   try {
     const d = await api('&what=ac');
     if (d.error === 'key') { LS.del('k'); K = ''; return showKey('密码不对，请再确认一下'); }
@@ -197,14 +209,7 @@ async function load() {
     }
   } catch (e) { if (!AC) return showKey('读不到（' + e.message + '），等一下再试'); }
   render();
-  if (tab === 'td') tdLoad();
-  if (tab === 'sx') loadSx();
-  if (tab === 'msg') loadRq(); else setTimeout(loadRq, 2500);   // 12/3 打开 APP 也读一次需求：刚上线的要提醒（upNotice）
-  if (tab === 'ns') loadNs();
-  if (tab === 'cy') loadCy();
-  if (tab === 'nh') loadNh();
-  if (tab === 'zl') loadZl();
-  if (tab === 'pt' || tab === 'ppy' || tab === 'rf' || tab === 'bb' || tab === 'gz' || tab === 'wc' || tab === 'bk' || tab === 'fk' || tab === 'cfo' || tab === 'cash' || tab === 'pay') loadPt();
+  if (!pre) tabLoad();
 }
 // 11/28 用户：「这一块人工（空桌一览・集团总营业额的「人工」），也要显示到会计部 APP 按键这」「营业额不能看」「是复制过去，不是搬过去」
 //   → 框架打开空桌一览同一页的会计部模式（?ac=1：只有人工，营业额金额不显示）；后台 what=labsales（会计部密码）
